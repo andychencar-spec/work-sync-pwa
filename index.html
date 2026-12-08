@@ -515,4 +515,206 @@
 
       canvas.toBlob(async (blob) => {
         if (!blob) return;
-        await dbPut('
+        await dbPut('photos', {
+          blob,
+          createdAt: Date.now(),
+          uploaded: false,
+          driveFileId: null,
+          cloudStatus: 'unknown',
+          deletedLocal: false
+        });
+        renderPhotos();
+      }, 'image/jpeg', 0.85);
+    }
+
+    // 上傳單張照片至 Google Drive
+    async function uploadPhoto(id) {
+      if (!ensureAuth()) return;
+      const photos = await dbGetAll('photos');
+      const p = photos.find(x => x.id === id);
+      if (!p || !p.blob) {
+        alert('本機照片已清理，無法上傳。');
+        return;
+      }
+
+      const metadata = { name: `WorkSync_${p.createdAt}.jpg`, mimeType: 'image/jpeg' };
+      const form = new FormData();
+      form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+      form.append('file', p.blob);
+
+      const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: form
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        p.uploaded = true;
+        p.driveFileId = data.id;
+        p.cloudStatus = 'exists';
+        await dbPut('photos', p);
+        renderPhotos();
+        alert('照片已上傳至 Google Drive');
+      } else {
+        alert('上傳失敗，請確認已啟用 Google Drive API。');
+      }
+    }
+
+    // 輕量檢查雲端照片狀態
+    async function checkCloudPhoto(id) {
+      if (!ensureAuth()) return;
+      const photos = await dbGetAll('photos');
+      const p = photos.find(x => x.id === id);
+      if (!p || !p.driveFileId) return;
+
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(p.driveFileId)}?fields=id,trashed`, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+
+      if (res.status === 404) {
+        p.cloudStatus = 'deleted';
+      } else if (res.ok) {
+        const info = await res.json();
+        p.cloudStatus = info.trashed ? 'trashed' : 'exists';
+      }
+      await dbPut('photos', p);
+      renderPhotos();
+    }
+
+    async function renderContacts() {
+      const list = await dbGetAll('contacts');
+      const el = document.getElementById('contactList');
+      el.innerHTML = list.map(c => `
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+          <div>
+            <div class="font-medium text-sm">${c.name}</div>
+            <div class="text-xs text-slate-400">${c.phone || ''} ${c.email ? '· ' + c.email : ''}</div>
+          </div>
+          <button onclick="pushContact(${c.id})" class="text-xs px-3 py-1.5 rounded-lg ${c.pushed ? 'bg-slate-800 text-emerald-400' : 'bg-blue-600 text-white'}">
+            ${c.pushed ? t('pushed') : t('push')}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function renderEvents() {
+      const list = await dbGetAll('events');
+      const el = document.getElementById('eventList');
+      el.innerHTML = list.map(ev => `
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+          <div>
+            <div class="font-medium text-sm">${ev.title}</div>
+            <div class="text-xs text-slate-400">${ev.dt ? ev.dt.replace('T', ' ') : ''}</div>
+          </div>
+          <button onclick="pushEvent(${ev.id})" class="text-xs px-3 py-1.5 rounded-lg ${ev.pushed ? 'bg-slate-800 text-emerald-400' : 'bg-blue-600 text-white'}">
+            ${ev.pushed ? t('pushed') : t('push')}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function renderPhotos() {
+      const photos = await dbGetAll('photos');
+      const el = document.getElementById('photoList');
+      el.innerHTML = photos.slice().reverse().map(p => {
+        const imgHtml = p.blob
+          ? `<img src="${URL.createObjectURL(p.blob)}" class="w-full h-44 object-cover rounded-lg mb-2" />`
+          : `<div class="w-full h-24 bg-slate-800/70 rounded-lg mb-2 flex items-center justify-center text-xs text-slate-400">${t('localPurged')}</div>`;
+
+        const cloudBadge = p.cloudStatus === 'exists'
+          ? '<span class="text-emerald-400">🟢 雲端存在</span>'
+          : p.cloudStatus === 'trashed'
+          ? '<span class="text-amber-400">🟡 雲端垃圾桶</span>'
+          : p.cloudStatus === 'deleted'
+          ? '<span class="text-rose-400">🔴 雲端已刪除</span>'
+          : '<span class="text-slate-500">⚪ 未檢查</span>';
+
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+            ${imgHtml}
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="${p.uploaded ? 'text-emerald-400' : 'text-amber-400'} font-medium">
+                ${p.uploaded ? t('uploaded') : t('notUploaded')}
+              </span>
+              ${cloudBadge}
+            </div>
+            <div class="flex gap-2">
+              ${p.blob ? `<button onclick="uploadPhoto(${p.id})" class="flex-1 bg-blue-600 text-white text-xs py-1.5 rounded-lg">${t('upload')}</button>` : ''}
+              ${p.driveFileId ? `<button onclick="checkCloudPhoto(${p.id})" class="flex-1 bg-slate-800 border border-slate-700 text-xs py-1.5 rounded-lg">${t('checkCloud')}</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      if (!db) return;
+      renderContacts();
+      renderEvents();
+      renderPhotos();
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', signInGoogle);
+    document.getElementById('langSelect').addEventListener('change', (e) => {
+      localStorage.setItem('ws_lang', e.target.value);
+      applyLang();
+    });
+    document.getElementById('expireSelect').addEventListener('change', async (e) => {
+      localStorage.setItem('ws_expire_days', e.target.value);
+      await runAutoDeleteExpiredPhotos();
+      renderPhotos();
+    });
+
+    document.getElementById('addContactBtn').addEventListener('click', async () => {
+      const name = document.getElementById('cName').value.trim();
+      if (!name) return;
+      await dbPut('contacts', {
+        name,
+        phone: document.getElementById('cPhone').value.trim(),
+        email: document.getElementById('cEmail').value.trim(),
+        pushed: false
+      });
+      document.getElementById('cName').value = '';
+      document.getElementById('cPhone').value = '';
+      document.getElementById('cEmail').value = '';
+      renderContacts();
+    });
+
+    document.getElementById('addEventBtn').addEventListener('click', async () => {
+      const title = document.getElementById('eTitle').value.trim();
+      const dt = document.getElementById('eDateTime').value;
+      if (!title) return;
+      await dbPut('events', { title, dt, pushed: false });
+      document.getElementById('eTitle').value = '';
+      renderEvents();
+    });
+
+    document.getElementById('toggleCamBtn').addEventListener('click', toggleCamera);
+    document.getElementById('snapBtn').addEventListener('click', takePhoto);
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-' + target).classList.remove('hidden');
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          b.classList.remove('text-blue-400', 'font-semibold');
+          b.classList.add('text-slate-400');
+        });
+        btn.classList.remove('text-slate-400');
+        btn.classList.add('text-blue-400', 'font-semibold');
+      });
+    });
+
+    (async () => {
+      await initDB();
+      await runAutoDeleteExpiredPhotos();
+      applyLang();
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>

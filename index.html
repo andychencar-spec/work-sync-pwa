@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/906/906334.png" />
+  <title>WorkSync</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-28 select-none">
+
+  <!-- 頂部列 -->
+  <header class="sticky top-0 z-20 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+    <div>
+      <h1 id="t-appTitle" class="font-bold text-base text-white">WorkSync 隔離工作同步</h1>
+      <p id="authStatus" class="text-xs text-amber-400">尚未登入 Google</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <select id="langSelect" class="bg-slate-800 text-xs text-slate-200 rounded px-2 py-1 border border-slate-700">
+        <option value="zh-Hant">繁中</option>
+        <option value="zh-Hans">简中</option>
+        <option value="en">EN</option>
+        <option value="ja">日本語</option>
+      </select>
+      <button id="loginBtn" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg">
+        Google 登入
+      </button>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="p-4 max-w-xl mx-auto space-y-4">
+
+    <!-- 分頁 1：隔離通訊錄 -->
+    <section id="tab-contacts" class="tab-panel space-y-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
+        <div id="t-addContactTitle" class="text-sm font-semibold text-slate-200">新增隔離聯絡人（僅存本機）</div>
+        <input id="cName" type="text" placeholder="姓名 *" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="cPhone" type="tel" placeholder="電話" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+          <input id="cEmail" type="email" placeholder="Email" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <button id="addContactBtn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium py-2 rounded-lg">
+          儲存至本機
+        </button>
+      </div>
+      <div id="contactList" class="space-y-2"></div>
+    </section>
+
+    <!-- 分頁 2：隔離行事曆 -->
+    <section id="tab-calendar" class="tab-panel hidden space-y-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
+        <div id="t-addEventTitle" class="text-sm font-semibold text-slate-200">新增隔離行程（單向推至 WorkSync 副行事曆）</div>
+        <input id="eTitle" type="text" placeholder="行程標題 *" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+        <input id="eDateTime" type="datetime-local" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+        <button id="addEventBtn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium py-2 rounded-lg">
+          儲存至本機
+        </button>
+      </div>
+      <div id="eventList" class="space-y-2"></div>
+    </section>
+
+    <!-- 分頁 3：隔離相機 -->
+    <section id="tab-camera" class="tab-panel hidden space-y-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span id="t-camTitle" class="text-sm font-semibold text-slate-200">隔離相機（不存系統相簿）</span>
+          <div class="flex items-center gap-1 text-xs text-slate-400">
+            <span id="t-autoDelLabel">自動刪除：</span>
+            <select id="expireSelect" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-slate-200">
+              <option value="1">1天</option>
+              <option value="3">3天</option>
+              <option value="7" selected>7天</option>
+              <option value="30">30天</option>
+              <option value="0">永久</option>
+            </select>
+          </div>
+        </div>
+
+        <video id="videoPreview" autoplay playsinline class="w-full rounded-lg bg-black aspect-video object-cover hidden"></video>
+        <div class="flex gap-2">
+          <button id="toggleCamBtn" class="flex-1 bg-slate-800 hover:bg-slate-700 text-sm py-2 rounded-lg border border-slate-700">
+            開啟鏡頭
+          </button>
+          <button id="snapBtn" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium py-2 rounded-lg disabled:opacity-40" disabled>
+            拍照存本機
+          </button>
+        </div>
+        <canvas id="snapCanvas" class="hidden"></canvas>
+      </div>
+
+      <div id="photoList" class="grid grid-cols-1 gap-3"></div>
+    </section>
+
+  </main>
+
+  <!-- 底部純圖片廣告預留區（AdSense 多媒體橫幅位） -->
+  <div id="adBannerSlot" class="fixed bottom-14 left-0 right-0 z-10 bg-slate-900/95 border-t border-slate-800 px-3 py-1.5 flex items-center justify-center">
+    <div class="w-full max-w-xl h-10 bg-slate-800/80 border border-dashed border-slate-600 rounded flex items-center justify-center text-[11px] text-slate-400">
+      AD BANNER SLOT（圖片廣告版位 · 上架 AdSense 後替換此區塊）
+    </div>
+  </div>
+
+  <!-- 底部導覽列 -->
+  <nav class="fixed bottom-0 left-0 right-0 z-20 bg-slate-900 border-t border-slate-800 grid grid-cols-3 text-xs">
+    <button data-tab="contacts" class="nav-btn py-3 text-blue-400 font-semibold">聯絡人</button>
+    <button data-tab="calendar" class="nav-btn py-3 text-slate-400">行事曆</button>
+    <button data-tab="camera" class="nav-btn py-3 text-slate-400">隔離相機</button>
+  </nav>
+
+  <script>
+    const CLIENT_ID = '547315342982-f3d0l06ngtpoa9boq5smjgdquql122kp.apps.googleusercontent.com';
+    const SCOPES = [
+      'https://www.googleapis.com/auth/contacts',
+      'https://www.googleapis.com/auth/calendar',
+      'https://www.googleapis.com/auth/drive.file'
+    ].join(' ');
+
+    let accessToken = null;
+    let db = null;
+    let mediaStream = null;
+
+    const I18N = {
+      'zh-Hant': {
+        appTitle: 'WorkSync 隔離工作同步',
+        login: 'Google 登入',
+        notLoggedIn: '尚未登入 Google',
+        loggedIn: '已連線 Google（單向推送）',
+        push: '單向推送',
+        pushed: '已推送',
+        upload: '上傳雲端',
+        uploaded: '已上傳',
+        notUploaded: '未上傳',
+        checkCloud: '檢查雲端狀態',
+        localPurged: '本地已自動清理（逾保留天數）'
+      },
+      'zh-Hans': {
+        appTitle: 'WorkSync 隔离工作同步',
+        login: 'Google 登录',
+        notLoggedIn: '尚未登录 Google',
+        loggedIn: '已连接 Google（单向推送）',
+        push: '单向推送',
+        pushed: '已推送',
+        upload: '上传云端',
+        uploaded: '已上传',
+        notUploaded: '未上传',
+        checkCloud: '检查云端状态',
+        localPurged: '本地已自动清理（超保留天数）'
+      },
+      'en': {
+        appTitle: 'WorkSync Isolated Sync',
+        login: 'Google Sign-In',
+        notLoggedIn: 'Not signed in to Google',
+        loggedIn: 'Google Connected (One-Way Push)',
+        push: 'Push to Google',
+        pushed: 'Pushed',
+        upload: 'Upload Drive',
+        uploaded: 'Uploaded',
+        notUploaded: 'Not Uploaded',
+        checkCloud: 'Check Cloud',
+        localPurged: 'Local photo auto-deleted (expired)'
+      },
+      'ja': {
+        appTitle: 'WorkSync 分離ワーク同期',
+        login: 'Google ログイン',
+        notLoggedIn: 'Google 未ログイン',
+        loggedIn: 'Google 連携中（片方向送信）',
+        push: '片方向送信',
+        pushed: '送信済み',
+        upload: 'Driveへ送信',
+        uploaded: '送信済み',
+        notUploaded: '未送信',
+        checkCloud: 'クラウド確認',
+        localPurged: '期限切れのためローカル削除済み'
+      }
+    };
+
+    function getLang() {
+      const saved = localStorage.getItem('ws_lang');
+      if (saved && I18N[saved]) return saved;
+      const nav = navigator.language || '';
+      if (nav.startsWith('ja')) return 'ja';
+      if (nav.includes('CN') || nav.includes('Hans')) return 'zh-Hans';
+      if (nav.startsWith('en')) return 'en';
+      return 'zh-Hant';
+    }
+
+    function t(key) {
+      const lang = getLang();
+      return (I18N[lang] && I18N[lang][key]) || I18N['zh-Hant'][key] || key;
+    }
+
+    function applyLang() {
+      const lang = getLang();
+      document.getElementById('langSelect').value = lang;
+      document.getElementById('t-appTitle').textContent = t('appTitle');
+      document.getElementById('loginBtn').textContent = t('login');
+      document.getElementById('authStatus').textContent = accessToken ? t('loggedIn') : t('notLoggedIn');
+      renderAll();
+    }
+
+    // 初始化 IndexedDB
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('WorkSyncIsolatedDB', 1);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('contacts')) d.createObjectStore('contacts', { keyPath: 'id', autoIncrement: true });
+          if (!d.objectStoreNames.contains('events')) d.createObjectStore('events', { keyPath: 'id', autoIncrement: true });
+          if (!d.objectStoreNames.contains('photos')) d.createObjectStore('photos', { keyPath: 'id', autoIncrement: true });
+        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+      });
+    }
+
+    function dbPut(storeName, item) {
+      return new Promise((resolve) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const req = tx.objectStore(storeName).put(item);
+        req.onsuccess = () => resolve(req.result);
+      });
+    }
+
+    // 自動刪除逾期本機照片（預設 7 天）
+    async function runAutoDeleteExpiredPhotos() {
+      const days = Number(localStorage.getItem('ws_expire_days') ?? '7');
+      document.getElementById('expireSelect').value = String(days);
+      if (days <= 0) return;
+
+      const msLimit = days * 24 * 60 * 60 * 1000;
+      const now = Date.now();
+      const photos = await dbGetAll('photos');
+
+      for (const p of photos) {
+        if (p.blob && (now - p.createdAt > msLimit)) {
+          p.blob = null;
+          p.deletedLocal = true;
+          await dbPut('photos', p);
+        }
+      }
+    }
+
+    // Google OAuth 登入（單向推送）
+    function signInGoogle() {
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        alert('Google 登入元件尚未載入完成，請稍後再試。');
+        return;
+      }
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID,
+        scope: SCOPES,
+        callback: (resp) => {
+          if (resp.error) {
+            alert('登入失敗：' + resp.error);
+            return;
+          }
+          accessToken = resp.access_token;
+          document.getElementById('authStatus').textContent = t('loggedIn');
+          document.getElementById('authStatus').className = 'text-xs text-emerald-400';
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    }
+
+    function ensureAuth() {
+      if (!accessToken) {
+        alert('請先點擊右上角「Google 登入」。');
+        return false;
+      }
+      return true;
+    }
+
+    // 單向推送聯絡人至 Google People API
+    async function pushContact(id) {
+      if (!ensureAuth()) return;
+      const list = await dbGetAll('contacts');
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+
+      const body = {
+        names: [{ givenName: item.name }],
+        phoneNumbers: item.phone ? [{ value: item.phone }] : [],
+        emailAddresses: item.email ? [{ value: item.email }] : []
+      };
+
+      const res = await fetch('https://people.googleapis.com/v1/people:createContact', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      if (res.ok) {
+        item.pushed = true;
+        await dbPut('contacts', item);
+        renderContacts();
+        alert('已單向推送至公司 Google 通訊錄');
+      } else {
+        alert('推送失敗，請確認已啟用 Google People API 與測試使用者。');
+      }
+    }
+
+    // 取得或建立專屬 WorkSync 副行事曆並單向推送
+    async function getOrCreateWorkSyncCalendar() {
+      const listRes = await fetch('https://www.googleapis.com/calendar/v3/users/me/calendarList', {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      const listData = await listRes.json();
+      const found = (listData.items || []).find(c => c.summary === 'WorkSync');
+      if (found) return found.id;
+
+      const createRes = await fetch('https://www.googleapis.com/calendar/v3/calendars', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ summary: 'WorkSync', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+      });
+      const created = await createRes.json();
+      return created.id;
+    }
+
+    async function pushEvent(id) {
+      if (!ensureAuth()) return;
+      const list = await dbGetAll('events');
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+
+      const calId = await getOrCreateWorkSyncCalendar();
+      const startDate = new Date(item.dt || Date.now());
+      const endDate = new Date(startDate.getTime() + 60 * 60 * 1000);
+
+      const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          summary: item.title,
+          start: { dateTime: startDate.toISOString() },
+          end: { dateTime: endDate.toISOString() }
+        })
+      });
+
+      if (res.ok) {
+        item.pushed = true;
+        await dbPut('events', item);
+        renderEvents();
+        alert('已單向推送至 WorkSync 副行事曆');
+      } else {
+        alert('推送失敗，請確認已啟用 Google Calendar API。');
+      }
+    }
+
+    // 相機拍攝（純存 IndexedDB，不寫入系統相簿）
+    async function toggleCamera() {
+      const video = document.getElementById('videoPreview');
+      const snapBtn = document.getElementById('snapBtn');
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(tr => tr.stop());
+        mediaStream = null;
+        video.classList.add('hidden');
+        snapBtn.disabled = true;
+        return;
+      }
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        video.srcObject = mediaStream;
+        video.classList.remove('hidden');
+        snapBtn.disabled = false;
+      } catch (err) {
+        alert('無法開啟相機，請確認瀏覽器已允許相機權限：' + err.message);
+      }
+    }
+
+    async function takePhoto() {
+      const video = document.getElementById('videoPreview');
+      const canvas = document.getElementById('snapCanvas');
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        await dbPut('photos', {
+          blob,
+          createdAt: Date.now(),
+          uploaded: false,
+          driveFileId: null,
+          cloudStatus: 'unknown',
+          deletedLocal: false
+        });
+        renderPhotos();
+      }, 'image/jpeg', 0.85);
+    }
+
+    // 上傳單張照片至 Google Drive（drive.file）
+    async function uploadPhoto(id) {
+      if (!ensureAuth()) return;
+      const photos = await dbGetAll('photos');
+      const p = photos.find(x => x.id === id);
+      if (!p || !p.blob) {
+        alert('本機照片已清理，無法上傳。');
+        return;
+      }
+
+      const metadata = { name: `WorkSync_${p.createdAt}.jpg`, mimeType: 'image/jpeg' };
+      const form = new FormData();
+      form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+      form.append('file', p.blob);
+
+      const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: form
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        p.uploaded = true;
+        p.driveFileId = data.id;
+        p.cloudStatus = 'exists';
+        await dbPut('photos', p);
+        renderPhotos();
+        alert('照片已上傳至 Google Drive');
+      } else {
+        alert('上傳失敗，請確認已啟用 Google Drive API。');
+      }
+    }
+
+    // 輕量檢查雲端照片狀態（不重新下載整張圖片）
+    async function checkCloudPhoto(id) {
+      if (!ensureAuth()) return;
+      const photos = await dbGetAll('photos');
+      const p = photos.find(x => x.id === id);
+      if (!p || !p.driveFileId) return;
+
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(p.driveFileId)}?fields=id,trashed`, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+
+      if (res.status === 404) {
+        p.cloudStatus = 'deleted';
+      } else if (res.ok) {
+        const info = await res.json();
+        p.cloudStatus = info.trashed ? 'trashed' : 'exists';
+      }
+      await dbPut('photos', p);
+      renderPhotos();
+    }
+
+    // 渲染畫面
+    async function renderContacts() {
+      const list = await dbGetAll('contacts');
+      const el = document.getElementById('contactList');
+      el.innerHTML = list.map(c => `
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+          <div>
+            <div class="font-medium text-sm">${c.name}</div>
+            <div class="text-xs text-slate-400">${c.phone || ''} ${c.email ? '· ' + c.email : ''}</div>
+          </div>
+          <button onclick="pushContact(${c.id})" class="text-xs px-3 py-1.5 rounded-lg ${c.pushed ? 'bg-slate-800 text-emerald-400' : 'bg-blue-600 text-white'}">
+            ${c.pushed ? t('pushed') : t('push')}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function renderEvents() {
+      const list = await dbGetAll('events');
+      const el = document.getElementById('eventList');
+      el.innerHTML = list.map(ev => `
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+          <div>
+            <div class="font-medium text-sm">${ev.title}</div>
+            <div class="text-xs text-slate-400">${ev.dt ? ev.dt.replace('T', ' ') : ''}</div>
+          </div>
+          <button onclick="pushEvent(${ev.id})" class="text-xs px-3 py-1.5 rounded-lg ${ev.pushed ? 'bg-slate-800 text-emerald-400' : 'bg-blue-600 text-white'}">
+            ${ev.pushed ? t('pushed') : t('push')}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function renderPhotos() {
+      const photos = await dbGetAll('photos');
+      const el = document.getElementById('photoList');
+      el.innerHTML = photos.slice().reverse().map(p => {
+        const imgHtml = p.blob
+          ? `<img src="${URL.createObjectURL(p.blob)}" class="w-full h-44 object-cover rounded-lg mb-2" />`
+          : `<div class="w-full h-24 bg-slate-800/70 rounded-lg mb-2 flex items-center justify-center text-xs text-slate-400">${t('localPurged')}</div>`;
+
+        const cloudBadge = p.cloudStatus === 'exists'
+          ? '<span class="text-emerald-400">🟢 雲端存在</span>'
+          : p.cloudStatus === 'trashed'
+          ? '<span class="text-amber-400">🟡 雲端垃圾桶</span>'
+          : p.cloudStatus === 'deleted'
+          ? '<span class="text-rose-400">🔴 雲端已刪除</span>'
+          : '<span class="text-slate-500">⚪ 未檢查</span>';
+
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+            ${imgHtml}
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="${p.uploaded ? 'text-emerald-400' : 'text-amber-400'} font-medium">
+                ${p.uploaded ? t('uploaded') : t('notUploaded')}
+              </span>
+              ${cloudBadge}
+            </div>
+            <div class="flex gap-2">
+              ${p.blob ? `<button onclick="uploadPhoto(${p.id})" class="flex-1 bg-blue-600 text-white text-xs py-1.5 rounded-lg">${t('upload')}</button>` : ''}
+              ${p.driveFileId ? `<button onclick="checkCloudPhoto(${p.id})" class="flex-1 bg-slate-800 border border-slate-700 text-xs py-1.5 rounded-lg">${t('checkCloud')}</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      if (!db) return;
+      renderContacts();
+      renderEvents();
+      renderPhotos();
+    }
+
+    // 事件綁定
+    document.getElementById('loginBtn').addEventListener('click', signInGoogle);
+    document.getElementById('langSelect').addEventListener('change', (e) => {
+      localStorage.setItem('ws_lang', e.target.value);
+      applyLang();
+    });
+    document.getElementById('expireSelect').addEventListener('change', async (e) => {
+      localStorage.setItem('ws_expire_days', e.target.value);
+      await runAutoDeleteExpiredPhotos();
+      renderPhotos();
+    });
+
+    document.getElementById('addContactBtn').addEventListener('click', async () => {
+      const name = document.getElementById('cName').value.trim();
+      if (!name) return;
+      await dbPut('contacts', {
+        name,
+        phone: document.getElementById('cPhone').value.trim(),
+        email: document.getElementById('cEmail').value.trim(),
+        pushed: false
+      });
+      document.getElementById('cName').value = '';
+      document.getElementById('cPhone').value = '';
+      document.getElementById('cEmail').value = '';
+      renderContacts();
+    });
+
+    document.getElementById('addEventBtn').addEventListener('click', async () => {
+      const title = document.getElementById('eTitle').value.trim();
+      const dt = document.getElementById('eDateTime').value;
+      if (!title) return;
+      await dbPut('events', { title, dt, pushed: false });
+      document.getElementById('eTitle').value = '';
+      renderEvents();
+    });
+
+    document.getElementById('toggleCamBtn').addEventListener('click', toggleCamera);
+    document.getElementById('snapBtn').addEventListener('click', takePhoto);
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-' + target).classList.remove('hidden');
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          b.classList.remove('text-blue-400', 'font-semibold');
+          b.classList.add('text-slate-400');
+        });
+        btn.classList.remove('text-slate-400');
+        btn.classList.add('text-blue-400', 'font-semibold');
+      });
+    });
+
+    (async () => {
+      await initDB();
+      await runAutoDeleteExpiredPhotos();
+      applyLang();
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="theme-color" content="#0f172a" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/906/906334.png" />
@@ -13,13 +13,25 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
+    .safe-top-header {
+      padding-top: calc(10px + env(safe-area-inset-top));
+    }
+    .dt-field-wrap {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow: hidden;
+    }
     input[type="datetime-local"] {
       display: block;
       width: 100%;
       max-width: 100%;
       min-width: 0;
       box-sizing: border-box;
+      font-size: 16px;
       text-align: left;
+      -webkit-appearance: none;
+      appearance: none;
     }
     .safe-bottom-nav {
       padding-bottom: calc(12px + env(safe-area-inset-bottom));
@@ -31,20 +43,20 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-36 select-none overflow-x-hidden">
 
-  <!-- 頂部列（登入後精簡為單行並隱藏登入按鈕） -->
-  <header id="mainHeader" class="sticky top-0 z-20 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
+  <!-- 頂部列（避開 iOS 狀態列安全區） -->
+  <header id="mainHeader" class="sticky top-0 z-30 bg-slate-900 border-b border-slate-800 px-4 pb-2.5 safe-top-header flex items-center justify-between gap-2">
     <div id="headerTextWrap" class="min-w-0">
       <h1 id="t-appTitle" class="font-bold text-base text-white truncate">WorkSync 隔離工作同步</h1>
       <p id="authStatus" class="text-xs text-amber-400 truncate">尚未登入 Google</p>
     </div>
     <div id="headerActions" class="flex items-center gap-2 shrink-0">
-      <select id="langSelect" class="bg-slate-800 text-xs text-slate-200 rounded px-2 py-1 border border-slate-700">
+      <select id="langSelect" class="bg-slate-800 text-xs text-slate-200 rounded px-2 py-1.5 border border-slate-700">
         <option value="zh-Hant">繁中</option>
         <option value="zh-Hans">简中</option>
         <option value="en">EN</option>
         <option value="ja">日本語</option>
       </select>
-      <button id="loginBtn" type="button" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg">
+      <button id="loginBtn" type="button" class="bg-blue-600 active:bg-blue-700 text-white text-xs font-semibold px-3 py-2 rounded-lg">
         Google 登入
       </button>
     </div>
@@ -60,32 +72,29 @@
         <button id="subBtn-cCloud" type="button" onclick="switchSubTab('c', 'cloud')" class="py-2 rounded-lg text-slate-400">☁️ 雲端檢視（不存手機）</button>
       </div>
 
-      <!-- 搜尋框 -->
       <div>
-        <input id="contactSearch" type="text" placeholder="🔍 搜尋姓名、電話、Email..." class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500" />
+        <input id="contactSearch" type="text" placeholder="🔍 搜尋姓名、電話、Email..." class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-base text-white placeholder-slate-500" />
       </div>
 
-      <!-- 本機隔離通訊錄 -->
       <div id="sub-cLocal" class="space-y-3">
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
           <div class="text-sm font-semibold text-slate-200">新增隔離聯絡人（僅存瀏覽器沙盒）</div>
-          <input id="cName" type="text" placeholder="姓名 *" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+          <input id="cName" type="text" placeholder="姓名 *" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-base" />
           <div class="grid grid-cols-2 gap-2">
-            <input id="cPhone" type="tel" placeholder="電話" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-            <input id="cEmail" type="email" placeholder="Email" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+            <input id="cPhone" type="tel" placeholder="電話" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-base" />
+            <input id="cEmail" type="email" placeholder="Email" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-base" />
           </div>
-          <button id="addContactBtn" type="button" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium py-2.5 rounded-lg">
+          <button id="addContactBtn" type="button" class="w-full bg-emerald-600 active:bg-emerald-700 text-white text-sm font-medium py-2.5 rounded-lg">
             儲存至本機
           </button>
         </div>
         <div id="contactList" class="space-y-2"></div>
       </div>
 
-      <!-- 雲端唯讀通訊錄 -->
       <div id="sub-cCloud" class="hidden space-y-2">
         <div class="flex items-center justify-between bg-slate-900/70 border border-slate-800 rounded-xl px-3 py-2">
           <span class="text-xs text-slate-400">資料僅即時顯示，絕不寫入手機</span>
-          <button type="button" onclick="fetchCloudContacts()" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded border border-slate-700">重新整理</button>
+          <button type="button" onclick="fetchCloudContacts()" class="text-xs bg-slate-800 px-2.5 py-1 rounded border border-slate-700">重新整理</button>
         </div>
         <div id="cloudContactList" class="space-y-2 text-xs text-slate-400 text-center py-4">請先登入 Google 後點擊重新整理</div>
       </div>
@@ -98,33 +107,31 @@
         <button id="subBtn-eCloud" type="button" onclick="switchSubTab('e', 'cloud')" class="py-2 rounded-lg text-slate-400">☁️ 雲端行程（不存手機）</button>
       </div>
 
-      <!-- 新增隔離行程 -->
       <div id="sub-eLocal" class="space-y-3">
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-3">
           <div class="text-sm font-semibold text-slate-200">新增隔離行程（單向推至 WorkSync 副行事曆）</div>
-          <input id="eTitle" type="text" placeholder="行程標題 *" class="block w-full min-w-0 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white" />
-          <div class="w-full min-w-0">
+          <input id="eTitle" type="text" placeholder="行程標題 *" class="block w-full min-w-0 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-base text-white" />
+          <div class="dt-field-wrap">
             <label for="eDateTime" class="block text-xs text-slate-400 mb-1">日期與時間</label>
-            <input id="eDateTime" type="datetime-local" class="h-12 bg-slate-800 border border-slate-700 rounded-xl px-3 text-sm text-white" />
+            <input id="eDateTime" type="datetime-local" class="h-12 bg-slate-800 border border-slate-700 rounded-xl px-3 text-white" />
           </div>
-          <button id="addEventBtn" type="button" class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-base font-medium py-3 rounded-xl">
+          <button id="addEventBtn" type="button" class="w-full bg-emerald-600 active:bg-emerald-700 disabled:opacity-50 text-white text-base font-medium py-3 rounded-xl">
             儲存至本機
           </button>
         </div>
         <div id="eventList" class="space-y-2"></div>
       </div>
 
-      <!-- 雲端行程（日/週/月/季/年 + 明確時間） -->
       <div id="sub-eCloud" class="hidden space-y-3">
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="shiftCalPeriod(-1)" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded text-xs">◀</button>
+              <button type="button" onclick="shiftCalPeriod(-1)" class="bg-slate-800 px-2.5 py-1 rounded text-xs">◀</button>
               <span id="calPeriodLabel" class="text-sm font-semibold text-white"></span>
-              <button type="button" onclick="shiftCalPeriod(1)" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded text-xs">▶</button>
-              <button type="button" onclick="resetCalToday()" class="bg-slate-800 hover:bg-slate-700 px-2 py-1 rounded text-[11px] text-blue-300">今天</button>
+              <button type="button" onclick="shiftCalPeriod(1)" class="bg-slate-800 px-2.5 py-1 rounded text-xs">▶</button>
+              <button type="button" onclick="resetCalToday()" class="bg-slate-800 px-2 py-1 rounded text-[11px] text-blue-300">今天</button>
             </div>
-            <button type="button" onclick="fetchCloudEvents()" class="text-xs bg-blue-600 hover:bg-blue-500 px-2.5 py-1 rounded">重新整理</button>
+            <button type="button" onclick="fetchCloudEvents()" class="text-xs bg-blue-600 px-2.5 py-1 rounded">重新整理</button>
           </div>
 
           <div class="grid grid-cols-5 gap-1 bg-slate-950 p-1 rounded-lg text-xs">
@@ -159,18 +166,17 @@
           </div>
         </div>
 
-        <!-- 指定雲端資料夾 -->
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 space-y-2">
           <div class="flex items-center justify-between text-xs">
             <span class="text-slate-300 font-medium">📁 上傳目標資料夾</span>
-            <button type="button" onclick="loadDriveFolders()" class="text-blue-400 hover:underline">重新載入資料夾</button>
+            <button type="button" onclick="loadDriveFolders()" class="text-blue-400 underline">重新載入資料夾</button>
           </div>
           <select id="driveFolderSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200">
             <option value="">雲端硬碟根目錄（未指定資料夾）</option>
           </select>
           <div class="flex gap-2">
-            <input id="newFolderName" type="text" placeholder="輸入新資料夾名稱..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs" />
-            <button type="button" onclick="createDriveFolder()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap">
+            <input id="newFolderName" type="text" placeholder="輸入新資料夾名稱..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm" />
+            <button type="button" onclick="createDriveFolder()" class="bg-indigo-600 text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap">
               + 新增資料夾
             </button>
           </div>
@@ -178,17 +184,16 @@
 
         <video id="videoPreview" autoplay playsinline class="w-full rounded-lg bg-black aspect-video object-cover hidden"></video>
         <div class="flex gap-2">
-          <button id="toggleCamBtn" type="button" class="flex-1 bg-slate-800 hover:bg-slate-700 text-sm py-2.5 rounded-lg border border-slate-700">
+          <button id="toggleCamBtn" type="button" class="flex-1 bg-slate-800 text-sm py-2.5 rounded-lg border border-slate-700">
             開啟鏡頭
           </button>
-          <button id="snapBtn" type="button" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium py-2.5 rounded-lg disabled:opacity-40" disabled>
+          <button id="snapBtn" type="button" class="flex-1 bg-blue-600 text-white text-sm font-medium py-2.5 rounded-lg disabled:opacity-40" disabled>
             拍照存本機
           </button>
         </div>
         <canvas id="snapCanvas" class="hidden"></canvas>
       </div>
 
-      <!-- 相簿顯示切換列 -->
       <div class="flex items-center justify-between bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs">
         <span class="text-slate-300 font-medium">隔離相簿</span>
         <div class="flex gap-1 bg-slate-950 p-0.5 rounded-lg">
@@ -197,7 +202,6 @@
         </div>
       </div>
 
-      <!-- 依日期摺疊 + 縮圖右下角打勾相簿 -->
       <div id="photoList" class="space-y-3"></div>
     </section>
 
@@ -212,10 +216,10 @@
       </div>
       <img id="modalPhotoPreview" alt="拍照預覽" class="w-full max-h-80 object-contain rounded-xl bg-black" />
       <div class="flex gap-2 pt-1">
-        <button id="retakePhotoBtn" type="button" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm py-2.5 rounded-xl border border-slate-700">
+        <button id="retakePhotoBtn" type="button" class="flex-1 bg-slate-800 text-slate-200 text-sm py-2.5 rounded-xl border border-slate-700">
           重新拍攝
         </button>
-        <button id="confirmSavePhotoBtn" type="button" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold py-2.5 rounded-xl">
+        <button id="confirmSavePhotoBtn" type="button" class="flex-1 bg-emerald-600 text-white text-sm font-semibold py-2.5 rounded-xl">
           存入本機
         </button>
       </div>
@@ -229,7 +233,7 @@
     </div>
   </div>
 
-  <!-- 底部導覽列（增加間距方便點按） -->
+  <!-- 底部導覽列 -->
   <nav class="fixed bottom-0 left-0 right-0 z-20 bg-slate-900 border-t border-slate-800 grid grid-cols-3 text-xs safe-bottom-nav pt-1.5">
     <button data-tab="contacts" type="button" class="nav-btn py-2.5 text-blue-400 font-semibold">聯絡人</button>
     <button data-tab="calendar" type="button" class="nav-btn py-2.5 text-slate-400">行事曆</button>
@@ -332,13 +336,13 @@
       const loginBtn = document.getElementById('loginBtn');
 
       if (accessToken) {
-        header.className = 'sticky top-0 z-20 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-2 flex items-center justify-between gap-2';
+        header.className = 'sticky top-0 z-30 bg-slate-900 border-b border-slate-800 px-4 pb-2 safe-top-header flex items-center justify-between gap-2';
         textWrap.className = 'flex items-center gap-2 min-w-0';
         authEl.textContent = `· ${t('loggedIn')}`;
         authEl.className = 'text-xs text-emerald-400 shrink-0';
         loginBtn.classList.add('hidden');
       } else {
-        header.className = 'sticky top-0 z-20 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2';
+        header.className = 'sticky top-0 z-30 bg-slate-900 border-b border-slate-800 px-4 pb-2.5 safe-top-header flex items-center justify-between gap-2';
         textWrap.className = 'min-w-0';
         authEl.textContent = t('notLoggedIn');
         authEl.className = 'text-xs text-amber-400 truncate';
@@ -435,25 +439,32 @@
 
     function signInGoogle() {
       if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        alert('Google 登入元件尚未載入完成，請稍後再試。');
+        alert('Google 登入元件載入中，請稍後再按一次；若加入主畫面仍無法彈窗，請先用 Safari 瀏覽器開啟網址登入。');
         return;
       }
-      const tokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: CLIENT_ID,
-        scope: SCOPES,
-        callback: (resp) => {
-          if (resp.error) {
-            alert('登入失敗：' + resp.error);
-            return;
+      try {
+        const tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: CLIENT_ID,
+          scope: SCOPES,
+          error_callback: (err) => {
+            alert('登入視窗無法開啟或被封鎖（' + (err?.type || 'popup_error') + '）。若使用 iOS 加入主畫面，建議改在 Safari 網址列開啟登入。');
+          },
+          callback: (resp) => {
+            if (resp.error) {
+              alert('登入失敗：' + resp.error + (resp.error_description ? ' - ' + resp.error_description : ''));
+              return;
+            }
+            accessToken = resp.access_token;
+            syncHeaderLoggedInState();
+            fetchCloudContacts();
+            fetchCloudEvents();
+            loadDriveFolders();
           }
-          accessToken = resp.access_token;
-          syncHeaderLoggedInState();
-          fetchCloudContacts();
-          fetchCloudEvents();
-          loadDriveFolders();
-        }
-      });
-      tokenClient.requestAccessToken({ prompt: 'consent' });
+        });
+        tokenClient.requestAccessToken({ prompt: 'consent' });
+      } catch (e) {
+        alert('登入發生例外：' + e.message);
+      }
     }
 
     function ensureAuth() {
@@ -511,7 +522,7 @@
         : `
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="pushContact(${c.id})" class="text-xs px-2.5 py-1.5 rounded-lg ${c.pushed ? 'bg-slate-800 text-emerald-400' : 'bg-blue-600 text-white'}">${c.pushed ? t('pushed') : t('push')}</button>
-            <button type="button" onclick="deleteLocalContact(${c.id})" class="text-xs px-2 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800/60">${t('del')}</button>
+            <button type="button" onclick="deleteLocalContact(${c.id})" class="text-xs px-2 py-1.5 rounded-lg bg-rose-950/80 text-rose-300 border border-rose-800/60">${t('del')}</button>
           </div>
         `;
 
@@ -684,7 +695,7 @@
         for (let day = 1; day <= daysInMonth; day++) {
           const count = allEvents.filter(e => e.dtObj.getFullYear() === y && e.dtObj.getMonth() === m && e.dtObj.getDate() === day).length;
           cells.push(`
-            <button type="button" onclick="calAnchorDate=new Date(${y},${m},${day});calViewMode='day';syncCalViewButtons();renderCalendarView();" class="h-14 bg-slate-950/70 hover:bg-slate-800 border border-slate-800 rounded p-1 flex flex-col items-start justify-between text-left">
+            <button type="button" onclick="calAnchorDate=new Date(${y},${m},${day});calViewMode='day';syncCalViewButtons();renderCalendarView();" class="h-14 bg-slate-950/70 border border-slate-800 rounded p-1 flex flex-col items-start justify-between text-left">
               <span class="text-xs font-medium">${day}</span>
               ${count ? `<span class="text-[10px] bg-blue-600 text-white px-1.5 rounded-full">${count}筆</span>` : ''}
             </button>
@@ -719,7 +730,7 @@
       container.innerHTML = `<div class="grid grid-cols-3 gap-2">${Array.from({ length: 12 }, (_, mIdx) => {
         const count = allEvents.filter(e => e.dtObj.getFullYear() === y && e.dtObj.getMonth() === mIdx).length;
         return `
-          <button type="button" onclick="calAnchorDate=new Date(${y},${mIdx},1);calViewMode='month';syncCalViewButtons();renderCalendarView();" class="bg-slate-950/70 hover:bg-slate-800 border border-slate-800 rounded-lg p-2.5 text-left">
+          <button type="button" onclick="calAnchorDate=new Date(${y},${mIdx},1);calViewMode='month';syncCalViewButtons();renderCalendarView();" class="bg-slate-950/70 border border-slate-800 rounded-lg p-2.5 text-left">
             <div class="text-xs font-semibold text-white">${mIdx + 1}月</div>
             <div class="text-[11px] text-blue-400 mt-1">${count} 筆行程</div>
           </button>
@@ -1067,7 +1078,7 @@
                 ${checkBadge}
               </div>
               <div class="flex items-center justify-between gap-1">
-                ${p.blob ? `<button type="button" onclick="uploadPhoto(${p.id})" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white text-[11px] py-1 rounded">${t('upload')}</button>` : `<span class="text-[10px] text-slate-500 flex-1 text-center">已清理</span>`}
+                ${p.blob ? `<button type="button" onclick="uploadPhoto(${p.id})" class="flex-1 bg-blue-600 text-white text-[11px] py-1 rounded">${t('upload')}</button>` : `<span class="text-[10px] text-slate-500 flex-1 text-center">已清理</span>`}
                 ${p.driveFileId ? `<button type="button" onclick="checkCloudPhoto(${p.id})" class="bg-slate-800 text-[11px] px-1.5 py-1 rounded">${cloudDot || '☁️'}</button>` : ''}
               </div>
             </div>

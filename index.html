@@ -16,34 +16,27 @@
     .safe-top-header {
       padding-top: calc(10px + env(safe-area-inset-top));
     }
-    .dt-field-wrap {
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-      overflow: hidden;
-    }
-    input[type="datetime-local"] {
-      display: block;
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-      box-sizing: border-box;
-      font-size: 16px;
-      text-align: left;
-      -webkit-appearance: none;
-      appearance: none;
-    }
     .safe-bottom-nav {
       padding-bottom: calc(12px + env(safe-area-inset-bottom));
     }
     .safe-ad-slot {
       bottom: calc(64px + env(safe-area-inset-bottom));
     }
+    input[type="date"],
+    input[type="time"] {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+      -webkit-appearance: none;
+      appearance: none;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-36 select-none overflow-x-hidden">
 
-  <!-- 頂部列（避開 iOS 狀態列安全區） -->
+  <!-- 頂部列 -->
   <header id="mainHeader" class="sticky top-0 z-30 bg-slate-900 border-b border-slate-800 px-4 pb-2.5 safe-top-header flex items-center justify-between gap-2">
     <div id="headerTextWrap" class="min-w-0">
       <h1 id="t-appTitle" class="font-bold text-base text-white truncate">WorkSync 隔離工作同步</h1>
@@ -68,56 +61,58 @@
     <!-- 分頁 1：隔離通訊錄 -->
     <section id="tab-contacts" class="tab-panel space-y-3">
       <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs">
-        <button id="subBtn-cLocal" type="button" onclick="switchSubTab('c', 'local')" class="py-2 rounded-lg bg-blue-600 text-white font-medium">📱 本機隔離（可推送）</button>
-        <button id="subBtn-cCloud" type="button" onclick="switchSubTab('c', 'cloud')" class="py-2 rounded-lg text-slate-400">☁️ 雲端檢視（不存手機）</button>
+        <button id="subBtn-cLocal" type="button" onclick="switchSubTab('c', 'local')" class="py-2 rounded-lg bg-blue-600 text-white font-medium"></button>
+        <button id="subBtn-cCloud" type="button" onclick="switchSubTab('c', 'cloud')" class="py-2 rounded-lg text-slate-400"></button>
       </div>
 
       <div>
-        <input id="contactSearch" type="text" placeholder="🔍 搜尋姓名、電話、Email..." class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-base text-white placeholder-slate-500" />
+        <input id="contactSearch" type="text" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-base text-white placeholder-slate-500" />
       </div>
 
       <div id="sub-cLocal" class="space-y-3">
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
-          <div class="text-sm font-semibold text-slate-200">新增隔離聯絡人（僅存瀏覽器沙盒）</div>
-          <input id="cName" type="text" placeholder="姓名 *" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-base" />
+          <div id="t-addContactTitle" class="text-sm font-semibold text-slate-200"></div>
+          <input id="cName" type="text" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-base" />
           <div class="grid grid-cols-2 gap-2">
-            <input id="cPhone" type="tel" placeholder="電話" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-base" />
-            <input id="cEmail" type="email" placeholder="Email" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-base" />
+            <input id="cPhone" type="tel" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-base" />
+            <input id="cEmail" type="email" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-base" />
           </div>
-          <button id="addContactBtn" type="button" class="w-full bg-emerald-600 active:bg-emerald-700 text-white text-sm font-medium py-2.5 rounded-lg">
-            儲存至本機
-          </button>
+          <button id="addContactBtn" type="button" class="w-full bg-emerald-600 active:bg-emerald-700 text-white text-sm font-medium py-2.5 rounded-lg"></button>
         </div>
         <div id="contactList" class="space-y-2"></div>
       </div>
 
       <div id="sub-cCloud" class="hidden space-y-2">
         <div class="flex items-center justify-between bg-slate-900/70 border border-slate-800 rounded-xl px-3 py-2">
-          <span class="text-xs text-slate-400">資料僅即時顯示，絕不寫入手機</span>
-          <button type="button" onclick="fetchCloudContacts()" class="text-xs bg-slate-800 px-2.5 py-1 rounded border border-slate-700">重新整理</button>
+          <span id="t-cloudContactNote" class="text-xs text-slate-400"></span>
+          <button type="button" onclick="fetchCloudContacts()" class="refresh-btn text-xs bg-slate-800 px-2.5 py-1 rounded border border-slate-700"></button>
         </div>
-        <div id="cloudContactList" class="space-y-2 text-xs text-slate-400 text-center py-4">請先登入 Google 後點擊重新整理</div>
+        <div id="cloudContactList" class="space-y-2 text-xs text-slate-400 text-center py-4"></div>
       </div>
     </section>
 
     <!-- 分頁 2：隔離行事曆 -->
     <section id="tab-calendar" class="tab-panel hidden space-y-3">
       <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs">
-        <button id="subBtn-eLocal" type="button" onclick="switchSubTab('e', 'local')" class="py-2 rounded-lg bg-blue-600 text-white font-medium">📱 本機隔離（可推送）</button>
-        <button id="subBtn-eCloud" type="button" onclick="switchSubTab('e', 'cloud')" class="py-2 rounded-lg text-slate-400">☁️ 雲端行程（不存手機）</button>
+        <button id="subBtn-eLocal" type="button" onclick="switchSubTab('e', 'local')" class="py-2 rounded-lg bg-blue-600 text-white font-medium"></button>
+        <button id="subBtn-eCloud" type="button" onclick="switchSubTab('e', 'cloud')" class="py-2 rounded-lg text-slate-400"></button>
       </div>
 
       <div id="sub-eLocal" class="space-y-3">
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-3">
-          <div class="text-sm font-semibold text-slate-200">新增隔離行程（單向推至 WorkSync 副行事曆）</div>
-          <input id="eTitle" type="text" placeholder="行程標題 *" class="block w-full min-w-0 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-base text-white" />
-          <div class="dt-field-wrap">
-            <label for="eDateTime" class="block text-xs text-slate-400 mb-1">日期與時間</label>
-            <input id="eDateTime" type="datetime-local" class="h-12 bg-slate-800 border border-slate-700 rounded-xl px-3 text-white" />
+          <div id="t-addEventTitle" class="text-sm font-semibold text-slate-200"></div>
+          <input id="eTitle" type="text" class="block w-full min-w-0 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-base text-white" />
+          <div class="grid grid-cols-2 gap-2 min-w-0">
+            <div class="min-w-0">
+              <label id="t-dateLabel" for="eDate" class="block text-xs text-slate-400 mb-1"></label>
+              <input id="eDate" type="date" class="h-11 bg-slate-800 border border-slate-700 rounded-xl px-2.5 text-sm text-white" />
+            </div>
+            <div class="min-w-0">
+              <label id="t-timeLabel" for="eTime" class="block text-xs text-slate-400 mb-1"></label>
+              <input id="eTime" type="time" class="h-11 bg-slate-800 border border-slate-700 rounded-xl px-2.5 text-sm text-white" />
+            </div>
           </div>
-          <button id="addEventBtn" type="button" class="w-full bg-emerald-600 active:bg-emerald-700 disabled:opacity-50 text-white text-base font-medium py-3 rounded-xl">
-            儲存至本機
-          </button>
+          <button id="addEventBtn" type="button" class="w-full bg-emerald-600 active:bg-emerald-700 disabled:opacity-50 text-white text-base font-medium py-3 rounded-xl"></button>
         </div>
         <div id="eventList" class="space-y-2"></div>
       </div>
@@ -129,76 +124,62 @@
               <button type="button" onclick="shiftCalPeriod(-1)" class="bg-slate-800 px-2.5 py-1 rounded text-xs">◀</button>
               <span id="calPeriodLabel" class="text-sm font-semibold text-white"></span>
               <button type="button" onclick="shiftCalPeriod(1)" class="bg-slate-800 px-2.5 py-1 rounded text-xs">▶</button>
-              <button type="button" onclick="resetCalToday()" class="bg-slate-800 px-2 py-1 rounded text-[11px] text-blue-300">今天</button>
+              <button id="t-todayBtn" type="button" onclick="resetCalToday()" class="bg-slate-800 px-2 py-1 rounded text-[11px] text-blue-300"></button>
             </div>
-            <button type="button" onclick="fetchCloudEvents()" class="text-xs bg-blue-600 px-2.5 py-1 rounded">重新整理</button>
+            <button type="button" onclick="fetchCloudEvents()" class="refresh-btn text-xs bg-blue-600 px-2.5 py-1 rounded"></button>
           </div>
 
           <div class="grid grid-cols-5 gap-1 bg-slate-950 p-1 rounded-lg text-xs">
-            <button type="button" data-calview="day" class="cal-view-btn py-1.5 rounded bg-blue-600 text-white font-medium">日</button>
-            <button type="button" data-calview="week" class="cal-view-btn py-1.5 rounded text-slate-400">週</button>
-            <button type="button" data-calview="month" class="cal-view-btn py-1.5 rounded text-slate-400">月</button>
-            <button type="button" data-calview="quarter" class="cal-view-btn py-1.5 rounded text-slate-400">季</button>
-            <button type="button" data-calview="year" class="cal-view-btn py-1.5 rounded text-slate-400">年</button>
+            <button id="v-day" type="button" data-calview="day" class="cal-view-btn py-1.5 rounded bg-blue-600 text-white font-medium"></button>
+            <button id="v-week" type="button" data-calview="week" class="cal-view-btn py-1.5 rounded text-slate-400"></button>
+            <button id="v-month" type="button" data-calview="month" class="cal-view-btn py-1.5 rounded text-slate-400"></button>
+            <button id="v-quarter" type="button" data-calview="quarter" class="cal-view-btn py-1.5 rounded text-slate-400"></button>
+            <button id="v-year" type="button" data-calview="year" class="cal-view-btn py-1.5 rounded text-slate-400"></button>
           </div>
         </div>
 
-        <div id="calViewContainer" class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-          <div class="text-xs text-slate-400 text-center py-4">請先登入 Google 後點擊重新整理</div>
-        </div>
+        <div id="calViewContainer" class="bg-slate-900 border border-slate-800 rounded-xl p-3"></div>
       </div>
     </section>
 
     <!-- 分頁 3：隔離相機與相簿 -->
     <section id="tab-camera" class="tab-panel hidden space-y-3">
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-semibold text-slate-200">隔離相機（不存系統相簿）</span>
-          <div class="flex items-center gap-1 text-xs text-slate-400">
-            <span>自動刪除：</span>
+        <div class="flex items-center justify-between gap-2">
+          <span id="t-camCardTitle" class="text-sm font-semibold text-slate-200"></span>
+          <div class="flex items-center gap-1 text-xs text-slate-400 shrink-0">
+            <span id="t-autoDeleteLabel"></span>
             <select id="expireSelect" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-slate-200">
-              <option value="1">1天</option>
-              <option value="3">3天</option>
-              <option value="7" selected>7天</option>
-              <option value="30">30天</option>
-              <option value="0">永久</option>
+              <option value="1"></option>
+              <option value="3"></option>
+              <option value="7" selected></option>
+              <option value="30"></option>
+              <option value="0"></option>
             </select>
           </div>
         </div>
 
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 space-y-2">
           <div class="flex items-center justify-between text-xs">
-            <span class="text-slate-300 font-medium">📁 上傳目標資料夾</span>
-            <button type="button" onclick="loadDriveFolders()" class="text-blue-400 underline">重新載入資料夾</button>
+            <span id="t-folderTitle" class="text-slate-300 font-medium"></span>
+            <button id="t-reloadFolders" type="button" onclick="loadDriveFolders()" class="text-blue-400 underline"></button>
           </div>
-          <select id="driveFolderSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200">
-            <option value="">雲端硬碟根目錄（未指定資料夾）</option>
-          </select>
+          <select id="driveFolderSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200"></select>
           <div class="flex gap-2">
-            <input id="newFolderName" type="text" placeholder="輸入新資料夾名稱..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm" />
-            <button type="button" onclick="createDriveFolder()" class="bg-indigo-600 text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap">
-              + 新增資料夾
-            </button>
+            <input id="newFolderName" type="text" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm" />
+            <button id="t-createFolderBtn" type="button" onclick="createDriveFolder()" class="bg-indigo-600 text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap"></button>
           </div>
         </div>
 
-        <video id="videoPreview" autoplay playsinline class="w-full rounded-lg bg-black aspect-video object-cover hidden"></video>
-        <div class="flex gap-2">
-          <button id="toggleCamBtn" type="button" class="flex-1 bg-slate-800 text-sm py-2.5 rounded-lg border border-slate-700">
-            開啟鏡頭
-          </button>
-          <button id="snapBtn" type="button" class="flex-1 bg-blue-600 text-white text-sm font-medium py-2.5 rounded-lg disabled:opacity-40" disabled>
-            拍照存本機
-          </button>
-        </div>
-        <canvas id="snapCanvas" class="hidden"></canvas>
+        <!-- 彈窗相機觸發按鈕（不占原本版面） -->
+        <button id="openCamModalBtn" type="button" class="w-full bg-blue-600 active:bg-blue-700 text-white text-sm font-semibold py-2.5 rounded-xl"></button>
       </div>
 
       <div class="flex items-center justify-between bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs">
-        <span class="text-slate-300 font-medium">隔離相簿</span>
+        <span id="t-albumTitle" class="text-slate-300 font-medium"></span>
         <div class="flex gap-1 bg-slate-950 p-0.5 rounded-lg">
-          <button id="layoutGridBtn" type="button" onclick="setPhotoLayout('grid')" class="px-2.5 py-1 rounded bg-blue-600 text-white font-medium">三欄縮圖</button>
-          <button id="layoutSingleBtn" type="button" onclick="setPhotoLayout('single')" class="px-2.5 py-1 rounded text-slate-400">單欄大圖</button>
+          <button id="layoutGridBtn" type="button" onclick="setPhotoLayout('grid')" class="px-2.5 py-1 rounded bg-blue-600 text-white font-medium"></button>
+          <button id="layoutSingleBtn" type="button" onclick="setPhotoLayout('single')" class="px-2.5 py-1 rounded text-slate-400"></button>
         </div>
       </div>
 
@@ -207,37 +188,38 @@
 
   </main>
 
-  <!-- 拍照確認彈窗 -->
-  <div id="photoModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-4 space-y-3 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold text-white">📸 拍照預覽確認</h2>
-        <span id="modalPhotoTime" class="text-xs text-slate-400"></span>
-      </div>
-      <img id="modalPhotoPreview" alt="拍照預覽" class="w-full max-h-80 object-contain rounded-xl bg-black" />
-      <div class="flex gap-2 pt-1">
-        <button id="retakePhotoBtn" type="button" class="flex-1 bg-slate-800 text-slate-200 text-sm py-2.5 rounded-xl border border-slate-700">
-          重新拍攝
-        </button>
-        <button id="confirmSavePhotoBtn" type="button" class="flex-1 bg-emerald-600 text-white text-sm font-semibold py-2.5 rounded-xl">
-          存入本機
-        </button>
-      </div>
+  <!-- 相機拍照彈窗 -->
+  <div id="cameraModal" class="fixed inset-0 z-50 bg-black/90 hidden flex-col justify-between p-4">
+    <div class="flex items-center justify-between text-white">
+      <span id="t-camModalTitle" class="text-sm font-bold"></span>
+      <button id="closeCamModalBtn" type="button" class="bg-slate-800 px-3 py-1.5 rounded-lg text-xs"></button>
+    </div>
+
+    <div class="my-auto space-y-3 max-w-md w-full mx-auto">
+      <video id="videoPreview" autoplay playsinline class="w-full rounded-2xl bg-black aspect-[4/3] object-cover border border-slate-800"></video>
+      <img id="modalPhotoPreview" alt="Preview" class="hidden w-full rounded-2xl bg-black max-h-80 object-contain border border-slate-800" />
+      <canvas id="snapCanvas" class="hidden"></canvas>
+    </div>
+
+    <div class="max-w-md w-full mx-auto flex gap-2 pb-2">
+      <button id="snapBtn" type="button" class="flex-1 bg-blue-600 text-white text-sm font-semibold py-3 rounded-xl"></button>
+      <button id="retakePhotoBtn" type="button" class="hidden flex-1 bg-slate-800 text-slate-200 text-sm py-3 rounded-xl border border-slate-700"></button>
+      <button id="confirmSavePhotoBtn" type="button" class="hidden flex-1 bg-emerald-600 text-white text-sm font-semibold py-3 rounded-xl"></button>
     </div>
   </div>
 
   <!-- 底部純圖片廣告預留區 -->
   <div id="adBannerSlot" class="fixed safe-ad-slot left-0 right-0 z-10 bg-slate-900/95 border-t border-slate-800 px-3 py-1.5 flex items-center justify-center">
     <div class="w-full max-w-xl h-9 bg-slate-800/80 border border-dashed border-slate-600 rounded flex items-center justify-center text-[11px] text-slate-400">
-      AD BANNER SLOT（圖片廣告版位 · 上架 AdSense 後替換此區塊）
+      AD BANNER SLOT
     </div>
   </div>
 
   <!-- 底部導覽列 -->
   <nav class="fixed bottom-0 left-0 right-0 z-20 bg-slate-900 border-t border-slate-800 grid grid-cols-3 text-xs safe-bottom-nav pt-1.5">
-    <button data-tab="contacts" type="button" class="nav-btn py-2.5 text-blue-400 font-semibold">聯絡人</button>
-    <button data-tab="calendar" type="button" class="nav-btn py-2.5 text-slate-400">行事曆</button>
-    <button data-tab="camera" type="button" class="nav-btn py-2.5 text-slate-400">隔離相機</button>
+    <button id="nav-contacts" data-tab="contacts" type="button" class="nav-btn py-2.5 text-blue-400 font-semibold"></button>
+    <button id="nav-calendar" data-tab="calendar" type="button" class="nav-btn py-2.5 text-slate-400"></button>
+    <button id="nav-camera" data-tab="camera" type="button" class="nav-btn py-2.5 text-slate-400"></button>
   </nav>
 
   <script>
@@ -269,48 +251,224 @@
         login: 'Google 登入',
         notLoggedIn: '尚未登入 Google',
         loggedIn: '已連線 Google',
+        navContacts: '聯絡人',
+        navCalendar: '行事曆',
+        navCamera: '隔離相機',
+        cLocal: '📱 本機隔離（可推送）',
+        cCloud: '☁️ 雲端檢視（不存手機）',
+        searchPh: '🔍 搜尋姓名、電話、Email...',
+        addContactTitle: '新增隔離聯絡人（僅存瀏覽器沙盒）',
+        namePh: '姓名 *',
+        phonePh: '電話',
+        emailPh: 'Email',
+        saveLocal: '儲存至本機',
+        cloudContactNote: '資料僅即時顯示，絕不寫入手機',
+        refresh: '重新整理',
+        needLoginCloud: '請先登入 Google 後點擊重新整理',
+        noCloudContacts: '沒有符合的雲端聯絡人',
         push: '單向推送',
         pushed: '已推送',
+        del: '刪除',
+        eLocal: '📱 本機隔離（可推送）',
+        eCloud: '☁️ 雲端行程（不存手機）',
+        addEventTitle: '新增隔離行程（單向推至 WorkSync 副行事曆）',
+        eventTitlePh: '行程標題 *',
+        dateLabel: '日期',
+        timeLabel: '時間',
+        today: '今天',
+        vDay: '日', vWeek: '週', vMonth: '月', vQuarter: '季', vYear: '年',
+        camCardTitle: '隔離相機（不存系統相簿）',
+        autoDelete: '自動刪除：',
+        d1: '1天', d3: '3天', d7: '7天', d30: '30天', d0: '永久',
+        folderTitle: '📁 上傳目標資料夾',
+        reloadFolders: '重新載入資料夾',
+        rootFolder: '雲端硬碟根目錄（未指定資料夾）',
+        newFolderPh: '輸入新資料夾名稱...',
+        createFolder: '+ 新增資料夾',
+        openCamModal: '📷 開啟相機彈窗',
+        camModalTitle: '📸 隔離相機彈窗',
+        close: '關閉',
+        snap: '拍照',
+        retake: '重新拍攝',
+        confirmSave: '存入本機',
+        albumTitle: '隔離相簿',
+        layoutGrid: '三欄縮圖',
+        layoutSingle: '單欄大圖',
+        noPhotos: '尚無隔離照片',
         upload: '上傳雲端',
         checkCloud: '檢查雲端',
-        localPurged: '本地已自動清理',
-        del: '刪除'
+        localPurged: '本機已自動清理',
+        purgedShort: '已清理',
+        permanent: '永久保留',
+        expiredSoon: '即將清理'
       },
       'zh-Hans': {
         appTitle: 'WorkSync 隔离工作同步',
         login: 'Google 登录',
         notLoggedIn: '尚未登录 Google',
         loggedIn: '已连接 Google',
+        navContacts: '联系人',
+        navCalendar: '日程',
+        navCamera: '隔离相机',
+        cLocal: '📱 本地隔离（可推送）',
+        cCloud: '☁️ 云端检视（不存手机）',
+        searchPh: '🔍 搜索姓名、电话、Email...',
+        addContactTitle: '新增隔离联系人（仅存浏览器沙盒）',
+        namePh: '姓名 *',
+        phonePh: '电话',
+        emailPh: 'Email',
+        saveLocal: '存储至本地',
+        cloudContactNote: '资料仅即时显示，绝不写入手机',
+        refresh: '刷新',
+        needLoginCloud: '请先登录 Google 后点击刷新',
+        noCloudContacts: '没有符合的云端联系人',
         push: '单向推送',
         pushed: '已推送',
+        del: '删除',
+        eLocal: '📱 本地隔离（可推送）',
+        eCloud: '☁️ 云端日程（不存手机）',
+        addEventTitle: '新增隔离日程（单向推至 WorkSync 副日历）',
+        eventTitlePh: '日程标题 *',
+        dateLabel: '日期',
+        timeLabel: '时间',
+        today: '今天',
+        vDay: '日', vWeek: '周', vMonth: '月', vQuarter: '季', vYear: '年',
+        camCardTitle: '隔离相机（不存系统相册）',
+        autoDelete: '自动删除：',
+        d1: '1天', d3: '3天', d7: '7天', d30: '30天', d0: '永久',
+        folderTitle: '📁 上传目标文件夹',
+        reloadFolders: '重新加载文件夹',
+        rootFolder: '云端硬盘根目录（未指定文件夹）',
+        newFolderPh: '输入新文件夹名称...',
+        createFolder: '+ 新建文件夹',
+        openCamModal: '📷 打开相机弹窗',
+        camModalTitle: '📸 隔离相机弹窗',
+        close: '关闭',
+        snap: '拍照',
+        retake: '重新拍摄',
+        confirmSave: '存入本地',
+        albumTitle: '隔离相册',
+        layoutGrid: '三栏缩图',
+        layoutSingle: '单栏大图',
+        noPhotos: '暂无隔离照片',
         upload: '上传云端',
         checkCloud: '检查云端',
         localPurged: '本地已自动清理',
-        del: '删除'
+        purgedShort: '已清理',
+        permanent: '永久保留',
+        expiredSoon: '即将清理'
       },
       'en': {
         appTitle: 'WorkSync Isolated Sync',
         login: 'Google Sign-In',
         notLoggedIn: 'Not signed in',
         loggedIn: 'Google Connected',
+        navContacts: 'Contacts',
+        navCalendar: 'Calendar',
+        navCamera: 'Camera',
+        cLocal: '📱 Local (Pushable)',
+        cCloud: '☁️ Cloud View Only',
+        searchPh: '🔍 Search name, phone, email...',
+        addContactTitle: 'Add Isolated Contact (Browser Sandbox Only)',
+        namePh: 'Name *',
+        phonePh: 'Phone',
+        emailPh: 'Email',
+        saveLocal: 'Save to Local',
+        cloudContactNote: 'Displayed in-memory only; never saved to phone',
+        refresh: 'Refresh',
+        needLoginCloud: 'Sign in with Google and tap Refresh',
+        noCloudContacts: 'No matching cloud contacts',
         push: 'Push',
         pushed: 'Pushed',
+        del: 'Delete',
+        eLocal: '📱 Local (Pushable)',
+        eCloud: '☁️ Cloud Events Only',
+        addEventTitle: 'Add Isolated Event (One-way to WorkSync Calendar)',
+        eventTitlePh: 'Event title *',
+        dateLabel: 'Date',
+        timeLabel: 'Time',
+        today: 'Today',
+        vDay: 'Day', vWeek: 'Week', vMonth: 'Month', vQuarter: 'Quarter', vYear: 'Year',
+        camCardTitle: 'Isolated Camera (No System Gallery)',
+        autoDelete: 'Auto-delete:',
+        d1: '1d', d3: '3d', d7: '7d', d30: '30d', d0: 'Forever',
+        folderTitle: '📁 Target Drive Folder',
+        reloadFolders: 'Reload Folders',
+        rootFolder: 'Drive Root (No Folder)',
+        newFolderPh: 'New folder name...',
+        createFolder: '+ New Folder',
+        openCamModal: '📷 Open Camera Modal',
+        camModalTitle: '📸 Isolated Camera',
+        close: 'Close',
+        snap: 'Capture',
+        retake: 'Retake',
+        confirmSave: 'Save Local',
+        albumTitle: 'Isolated Album',
+        layoutGrid: '3-Col Grid',
+        layoutSingle: '1-Col Large',
+        noPhotos: 'No isolated photos yet',
         upload: 'Upload',
         checkCloud: 'Check',
-        localPurged: 'Auto-deleted',
-        del: 'Delete'
+        localPurged: 'Auto-deleted locally',
+        purgedShort: 'Cleared',
+        permanent: 'Keep forever',
+        expiredSoon: 'Expiring soon'
       },
       'ja': {
         appTitle: 'WorkSync 分離ワーク同期',
         login: 'Google ログイン',
         notLoggedIn: '未ログイン',
         loggedIn: 'Google 連携中',
+        navContacts: '連絡先',
+        navCalendar: 'カレンダー',
+        navCamera: '隔離カメラ',
+        cLocal: '📱 ローカル（送信可）',
+        cCloud: '☁️ クラウド閲覧のみ',
+        searchPh: '🔍 名前・電話・メールで検索...',
+        addContactTitle: '隔離連絡先を追加（ブラウザ内のみ）',
+        namePh: '名前 *',
+        phonePh: '電話番号',
+        emailPh: 'メール',
+        saveLocal: 'ローカル保存',
+        cloudContactNote: '端末には保存せず表示のみ行います',
+        refresh: '更新',
+        needLoginCloud: 'Googleログイン後に更新を押してください',
+        noCloudContacts: '該当する連絡先がありません',
         push: '送信',
         pushed: '送信済み',
+        del: '削除',
+        eLocal: '📱 ローカル（送信可）',
+        eCloud: '☁️ クラウド予定のみ',
+        addEventTitle: '隔離予定を追加（WorkSyncカレンダーへ送信）',
+        eventTitlePh: '予定タイトル *',
+        dateLabel: '日付',
+        timeLabel: '時刻',
+        today: '今日',
+        vDay: '日', vWeek: '週', vMonth: '月', vQuarter: '四半期', vYear: '年',
+        camCardTitle: '隔離カメラ（標準写真アプリ非保存）',
+        autoDelete: '自動削除：',
+        d1: '1日', d3: '3日', d7: '7日', d30: '30日', d0: '無期限',
+        folderTitle: '📁 アップロード先フォルダ',
+        reloadFolders: 'フォルダ更新',
+        rootFolder: 'マイドライブ直下',
+        newFolderPh: '新しいフォルダ名...',
+        createFolder: '+ フォルダ作成',
+        openCamModal: '📷 カメラを開く',
+        camModalTitle: '📸 隔離カメラ',
+        close: '閉じる',
+        snap: '撮影',
+        retake: '撮り直す',
+        confirmSave: '保存する',
+        albumTitle: '隔離アルバム',
+        layoutGrid: '3列表示',
+        layoutSingle: '1列表示',
+        noPhotos: '写真はありません',
         upload: '送信',
         checkCloud: '確認',
-        localPurged: '期限切れ削除済み',
-        del: '削除'
+        localPurged: '期限切れで自動削除済み',
+        purgedShort: '削除済み',
+        permanent: '無期限',
+        expiredSoon: 'まもなく削除'
       }
     };
 
@@ -352,10 +510,69 @@
 
     function applyLang() {
       const lang = getLang();
+      document.documentElement.lang = lang;
       document.getElementById('langSelect').value = lang;
       document.getElementById('t-appTitle').textContent = t('appTitle');
       document.getElementById('loginBtn').textContent = t('login');
       syncHeaderLoggedInState();
+
+      document.getElementById('nav-contacts').textContent = t('navContacts');
+      document.getElementById('nav-calendar').textContent = t('navCalendar');
+      document.getElementById('nav-camera').textContent = t('navCamera');
+
+      document.getElementById('subBtn-cLocal').textContent = t('cLocal');
+      document.getElementById('subBtn-cCloud').textContent = t('cCloud');
+      document.getElementById('contactSearch').placeholder = t('searchPh');
+      document.getElementById('t-addContactTitle').textContent = t('addContactTitle');
+      document.getElementById('cName').placeholder = t('namePh');
+      document.getElementById('cPhone').placeholder = t('phonePh');
+      document.getElementById('cEmail').placeholder = t('emailPh');
+      document.getElementById('addContactBtn').textContent = t('saveLocal');
+      document.getElementById('t-cloudContactNote').textContent = t('cloudContactNote');
+      document.querySelectorAll('.refresh-btn').forEach(b => b.textContent = t('refresh'));
+      if (cloudContactsCache.length === 0) {
+        document.getElementById('cloudContactList').textContent = t('needLoginCloud');
+      }
+
+      document.getElementById('subBtn-eLocal').textContent = t('eLocal');
+      document.getElementById('subBtn-eCloud').textContent = t('eCloud');
+      document.getElementById('t-addEventTitle').textContent = t('addEventTitle');
+      document.getElementById('eTitle').placeholder = t('eventTitlePh');
+      document.getElementById('t-dateLabel').textContent = t('dateLabel');
+      document.getElementById('t-timeLabel').textContent = t('timeLabel');
+      document.getElementById('addEventBtn').textContent = t('saveLocal');
+      document.getElementById('t-todayBtn').textContent = t('today');
+      document.getElementById('v-day').textContent = t('vDay');
+      document.getElementById('v-week').textContent = t('vWeek');
+      document.getElementById('v-month').textContent = t('vMonth');
+      document.getElementById('v-quarter').textContent = t('vQuarter');
+      document.getElementById('v-year').textContent = t('vYear');
+
+      document.getElementById('t-camCardTitle').textContent = t('camCardTitle');
+      document.getElementById('t-autoDeleteLabel').textContent = t('autoDelete');
+      const expSel = document.getElementById('expireSelect');
+      expSel.options[0].textContent = t('d1');
+      expSel.options[1].textContent = t('d3');
+      expSel.options[2].textContent = t('d7');
+      expSel.options[3].textContent = t('d30');
+      expSel.options[4].textContent = t('d0');
+
+      document.getElementById('t-folderTitle').textContent = t('folderTitle');
+      document.getElementById('t-reloadFolders').textContent = t('reloadFolders');
+      const folderSel = document.getElementById('driveFolderSelect');
+      if (folderSel.options.length > 0) folderSel.options[0].textContent = t('rootFolder');
+      document.getElementById('newFolderName').placeholder = t('newFolderPh');
+      document.getElementById('t-createFolderBtn').textContent = t('createFolder');
+      document.getElementById('openCamModalBtn').textContent = t('openCamModal');
+      document.getElementById('t-camModalTitle').textContent = t('camModalTitle');
+      document.getElementById('closeCamModalBtn').textContent = t('close');
+      document.getElementById('snapBtn').textContent = t('snap');
+      document.getElementById('retakePhotoBtn').textContent = t('retake');
+      document.getElementById('confirmSavePhotoBtn').textContent = t('confirmSave');
+      document.getElementById('t-albumTitle').textContent = t('albumTitle');
+      document.getElementById('layoutGridBtn').textContent = t('layoutGrid');
+      document.getElementById('layoutSingleBtn').textContent = t('layoutSingle');
+
       renderAll();
     }
 
@@ -419,6 +636,29 @@
       await renderContacts();
     }
 
+    // 單張照片倒數文字（依各別照片 createdAt 與目前設定天數計算）
+    function getPhotoCountdownText(photo) {
+      if (!photo.blob || photo.deletedLocal) return t('localPurged');
+      const days = Number(localStorage.getItem('ws_expire_days') ?? '7');
+      if (days <= 0) return t('permanent');
+
+      const remainMs = (photo.createdAt || Date.now()) + days * 86400000 - Date.now();
+      if (remainMs <= 0) return t('expiredSoon');
+
+      const totalHours = Math.floor(remainMs / 3600000);
+      const remDays = Math.floor(totalHours / 24);
+      const remHours = totalHours % 24;
+      const remMins = Math.floor((remainMs % 3600000) / 60000);
+
+      if (getLang() === 'en') {
+        return remDays > 0 ? `${remDays}d ${remHours}h left` : `${remHours}h ${remMins}m left`;
+      }
+      if (getLang() === 'ja') {
+        return remDays > 0 ? `残り ${remDays}日${remHours}時間` : `残り ${remHours}時間${remMins}分`;
+      }
+      return remDays > 0 ? `剩餘 ${remDays}天${remHours}時` : `剩餘 ${remHours}時${remMins}分`;
+    }
+
     async function runAutoDeleteExpiredPhotos() {
       const days = Number(localStorage.getItem('ws_expire_days') ?? '7');
       document.getElementById('expireSelect').value = String(days);
@@ -439,7 +679,7 @@
 
     function signInGoogle() {
       if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        alert('Google 登入元件載入中，請稍後再按一次；若加入主畫面仍無法彈窗，請先用 Safari 瀏覽器開啟網址登入。');
+        alert('Google Sign-In SDK loading...');
         return;
       }
       try {
@@ -447,11 +687,11 @@
           client_id: CLIENT_ID,
           scope: SCOPES,
           error_callback: (err) => {
-            alert('登入視窗無法開啟或被封鎖（' + (err?.type || 'popup_error') + '）。若使用 iOS 加入主畫面，建議改在 Safari 網址列開啟登入。');
+            alert('Google Auth error: ' + (err?.type || 'popup_error'));
           },
           callback: (resp) => {
             if (resp.error) {
-              alert('登入失敗：' + resp.error + (resp.error_description ? ' - ' + resp.error_description : ''));
+              alert('Google Auth failed: ' + resp.error);
               return;
             }
             accessToken = resp.access_token;
@@ -463,13 +703,13 @@
         });
         tokenClient.requestAccessToken({ prompt: 'consent' });
       } catch (e) {
-        alert('登入發生例外：' + e.message);
+        alert(e.message);
       }
     }
 
     function ensureAuth() {
       if (!accessToken) {
-        alert('請先點擊右上角「Google 登入」。');
+        alert(t('notLoggedIn'));
         return false;
       }
       return true;
@@ -478,20 +718,20 @@
     async function fetchCloudContacts() {
       if (!ensureAuth()) return;
       const box = document.getElementById('cloudContactList');
-      box.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center">載入雲端聯絡人中...</div>';
+      box.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center">${t('refresh')}...</div>`;
 
       const res = await fetch('https://people.googleapis.com/v1/people/me/connections?personFields=names,phoneNumbers,emailAddresses&pageSize=100', {
         headers: { Authorization: `Bearer ${accessToken}` }
       });
 
       if (!res.ok) {
-        box.innerHTML = '<div class="text-xs text-rose-400 py-4 text-center">讀取失敗，請確認已啟用 Google People API。</div>';
+        box.innerHTML = '<div class="text-xs text-rose-400 py-4 text-center">People API error</div>';
         return;
       }
 
       const data = await res.json();
       cloudContactsCache = (data.connections || []).map(p => ({
-        name: (p.names && p.names[0]?.displayName) || '(無姓名)',
+        name: (p.names && p.names[0]?.displayName) || '-',
         phone: (p.phoneNumbers && p.phoneNumbers[0]?.value) || '',
         email: (p.emailAddresses && p.emailAddresses[0]?.value) || ''
       }));
@@ -505,7 +745,7 @@
         !kw || c.name.toLowerCase().includes(kw) || c.phone.toLowerCase().includes(kw) || c.email.toLowerCase().includes(kw)
       );
       if (filtered.length === 0) {
-        box.innerHTML = '<div class="text-xs text-slate-500 py-4 text-center">沒有符合的雲端聯絡人</div>';
+        box.innerHTML = `<div class="text-xs text-slate-500 py-4 text-center">${t('noCloudContacts')}</div>`;
         return;
       }
       box.innerHTML = filtered.map(c => renderContactRowHtml(c, true)).join('');
@@ -518,7 +758,7 @@
         ? `<a href="tel:${cleanTel}" class="text-blue-400 underline font-medium">📞 ${c.phone}</a>`
         : '';
       const actionHtml = isCloud
-        ? `<span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">雲端唯讀</span>`
+        ? `<span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">Cloud</span>`
         : `
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="pushContact(${c.id})" class="text-xs px-2.5 py-1.5 rounded-lg ${c.pushed ? 'bg-slate-800 text-emerald-400' : 'bg-blue-600 text-white'}">${c.pushed ? t('pushed') : t('push')}</button>
@@ -573,16 +813,16 @@
       const m = calAnchorDate.getMonth() + 1;
       const day = calAnchorDate.getDate();
       if (calViewMode === 'day') return `${y}/${m}/${day}`;
-      if (calViewMode === 'week') return `${y}年 ${m}月 第 ${Math.ceil(day / 7)} 週`;
-      if (calViewMode === 'month') return `${y}年 ${m}月`;
-      if (calViewMode === 'quarter') return `${y}年 Q${Math.floor((m - 1) / 3) + 1}`;
-      return `${y}年`;
+      if (calViewMode === 'week') return `${y}/${m} W${Math.ceil(day / 7)}`;
+      if (calViewMode === 'month') return `${y}/${String(m).padStart(2, '0')}`;
+      if (calViewMode === 'quarter') return `${y} Q${Math.floor((m - 1) / 3) + 1}`;
+      return `${y}`;
     }
 
     async function fetchCloudEvents() {
       if (!ensureAuth()) return;
       const container = document.getElementById('calViewContainer');
-      container.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center">載入雲端行程中...</div>';
+      container.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center">${t('refresh')}...</div>`;
 
       const calListRes = await fetch('https://www.googleapis.com/calendar/v3/users/me/calendarList', {
         headers: { Authorization: `Bearer ${accessToken}` }
@@ -590,7 +830,7 @@
       const calListData = await calListRes.json();
       const workSyncCal = (calListData.items || []).find(c => c.summary === 'WorkSync');
 
-      const targets = [{ id: 'primary', label: '主行事曆' }];
+      const targets = [{ id: 'primary', label: 'Primary' }];
       if (workSyncCal) targets.push({ id: workSyncCal.id, label: 'WorkSync' });
 
       const events = [];
@@ -604,7 +844,7 @@
             const rawStart = ev.start?.dateTime || ev.start?.date || '';
             const dtObj = rawStart ? new Date(rawStart) : null;
             events.push({
-              title: ev.summary || '(無標題行程)',
+              title: ev.summary || '-',
               rawStart,
               dtObj,
               source: tgt.label
@@ -623,7 +863,7 @@
         title: ev.title,
         rawStart: ev.dt || '',
         dtObj: ev.dt ? new Date(ev.dt) : null,
-        source: '本機'
+        source: 'Local'
       }));
       const allEvents = [...cloudEventsCache, ...localEvents].filter(e => e.dtObj && !isNaN(e.dtObj.getTime()));
 
@@ -634,7 +874,7 @@
         );
 
         const hoursHtml = Array.from({ length: 24 }, (_, h) => {
-          const label = h === 0 ? '凌晨 0時' : h < 12 ? `上午 ${h}時` : h === 12 ? '中午 12時' : `下午 ${h - 12}時`;
+          const label = `${String(h).padStart(2, '0')}:00`;
           const hourItems = dayEvents.filter(e => e.dtObj.getHours() === h);
           const cards = hourItems.map(item => `
             <div class="bg-sky-600/90 text-white rounded-lg px-2.5 py-1.5 text-xs font-medium shadow flex items-center justify-between gap-2">
@@ -644,22 +884,19 @@
           `).join('');
 
           return `
-            <div class="grid grid-cols-[68px_1fr] min-h-[48px] border-t border-slate-800/80 items-start py-1">
-              <div class="text-[11px] text-slate-400 pr-2 text-right">${label}</div>
+            <div class="grid grid-cols-[54px_1fr] min-h-[46px] border-t border-slate-800/80 items-start py-1">
+              <div class="text-[11px] text-slate-400 pr-2 text-right font-mono">${label}</div>
               <div class="pl-2 border-l border-slate-800 space-y-1">${cards}</div>
             </div>
           `;
         }).join('');
 
         container.innerHTML = `
-          <div class="flex items-center gap-3 pb-2.5 border-b border-slate-800">
-            <div class="text-center">
-              <div class="text-[11px] text-blue-400">週${'日一二三四五六'[calAnchorDate.getDay()]}</div>
-              <div class="w-9 h-9 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-sm">${d}</div>
-            </div>
-            <div class="text-xs text-slate-400">當日共 ${dayEvents.length} 筆行程</div>
+          <div class="flex items-center gap-3 pb-2 border-b border-slate-800">
+            <div class="w-9 h-9 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-sm">${d}</div>
+            <div class="text-xs text-slate-400">${dayEvents.length}</div>
           </div>
-          <div class="max-h-[420px] overflow-y-auto">${hoursHtml}</div>
+          <div class="max-h-[400px] overflow-y-auto">${hoursHtml}</div>
         `;
         return;
       }
@@ -677,8 +914,8 @@
           );
           return `
             <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-2">
-              <div class="text-xs font-semibold text-blue-300 mb-1">${dayDate.getMonth() + 1}/${dayDate.getDate()}（${'日一二三四五六'[dayDate.getDay()]}）</div>
-              ${items.length ? items.map(it => `<div class="text-xs bg-blue-600/30 border border-blue-500/40 rounded px-2 py-1 mb-1 flex items-center justify-between gap-2"><span>${formatTimeHM(it.dtObj)} ${it.title}</span><span class="text-[10px] text-blue-200">[${it.source}]</span></div>`).join('') : `<div class="text-[11px] text-slate-500">無行程</div>`}
+              <div class="text-xs font-semibold text-blue-300 mb-1">${dayDate.getMonth() + 1}/${dayDate.getDate()}</div>
+              ${items.length ? items.map(it => `<div class="text-xs bg-blue-600/30 border border-blue-500/40 rounded px-2 py-1 mb-1 flex items-center justify-between gap-2"><span>${formatTimeHM(it.dtObj)} ${it.title}</span><span class="text-[10px] text-blue-200">[${it.source}]</span></div>`).join('') : `<div class="text-[11px] text-slate-500">-</div>`}
             </div>
           `;
         }).join('');
@@ -697,16 +934,11 @@
           cells.push(`
             <button type="button" onclick="calAnchorDate=new Date(${y},${m},${day});calViewMode='day';syncCalViewButtons();renderCalendarView();" class="h-14 bg-slate-950/70 border border-slate-800 rounded p-1 flex flex-col items-start justify-between text-left">
               <span class="text-xs font-medium">${day}</span>
-              ${count ? `<span class="text-[10px] bg-blue-600 text-white px-1.5 rounded-full">${count}筆</span>` : ''}
+              ${count ? `<span class="text-[10px] bg-blue-600 text-white px-1.5 rounded-full">${count}</span>` : ''}
             </button>
           `);
         }
-        container.innerHTML = `
-          <div class="grid grid-cols-7 text-center text-[11px] text-slate-400 mb-1.5">
-            <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
-          </div>
-          <div class="grid grid-cols-7 gap-1">${cells.join('')}</div>
-        `;
+        container.innerHTML = `<div class="grid grid-cols-7 gap-1">${cells.join('')}</div>`;
         return;
       }
 
@@ -718,8 +950,8 @@
           const list = allEvents.filter(e => e.dtObj.getFullYear() === y && e.dtObj.getMonth() === mIdx);
           return `
             <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-2.5">
-              <div class="text-xs font-semibold text-blue-300 mb-1">${y}年 ${mIdx + 1}月（${list.length} 筆）</div>
-              ${list.length ? list.map(ev => `<div class="text-xs text-slate-200 py-0.5">• ${ev.dtObj.getMonth() + 1}/${ev.dtObj.getDate()} ${formatTimeHM(ev.dtObj)} ${ev.title}</div>`).join('') : `<div class="text-[11px] text-slate-500">無行程</div>`}
+              <div class="text-xs font-semibold text-blue-300 mb-1">${y}/${mIdx + 1} (${list.length})</div>
+              ${list.length ? list.map(ev => `<div class="text-xs text-slate-200 py-0.5">• ${ev.dtObj.getMonth() + 1}/${ev.dtObj.getDate()} ${formatTimeHM(ev.dtObj)} ${ev.title}</div>`).join('') : `<div class="text-[11px] text-slate-500">-</div>`}
             </div>
           `;
         }).join('')}</div>`;
@@ -731,8 +963,8 @@
         const count = allEvents.filter(e => e.dtObj.getFullYear() === y && e.dtObj.getMonth() === mIdx).length;
         return `
           <button type="button" onclick="calAnchorDate=new Date(${y},${mIdx},1);calViewMode='month';syncCalViewButtons();renderCalendarView();" class="bg-slate-950/70 border border-slate-800 rounded-lg p-2.5 text-left">
-            <div class="text-xs font-semibold text-white">${mIdx + 1}月</div>
-            <div class="text-[11px] text-blue-400 mt-1">${count} 筆行程</div>
+            <div class="text-xs font-semibold text-white">${y}/${mIdx + 1}</div>
+            <div class="text-[11px] text-blue-400 mt-1">${count}</div>
           </button>
         `;
       }).join('')}</div>`;
@@ -767,9 +999,6 @@
         item.pushed = true;
         await dbPut('contacts', item);
         renderContacts();
-        alert('已單向推送至公司 Google 通訊錄');
-      } else {
-        alert('推送失敗，請確認已啟用 Google People API 與測試使用者。');
       }
     }
 
@@ -814,9 +1043,6 @@
         item.pushed = true;
         await dbPut('events', item);
         renderEvents();
-        alert('已單向推送至 WorkSync 副行事曆');
-      } else {
-        alert('推送失敗，請確認已啟用 Google Calendar API。');
       }
     }
 
@@ -831,7 +1057,7 @@
       const folders = data.files || [];
       const select = document.getElementById('driveFolderSelect');
       const prev = selectedId || localStorage.getItem('ws_drive_folder') || '';
-      select.innerHTML = '<option value="">雲端硬碟根目錄（未指定資料夾）</option>' +
+      select.innerHTML = `<option value="">${t('rootFolder')}</option>` +
         folders.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
       select.value = prev;
     }
@@ -840,10 +1066,8 @@
       if (!ensureAuth()) return;
       const input = document.getElementById('newFolderName');
       const name = input.value.trim();
-      if (!name) {
-        alert('請先輸入新資料夾名稱');
-        return;
-      }
+      if (!name) return;
+
       const res = await fetch('https://www.googleapis.com/drive/v3/files', {
         method: 'POST',
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
@@ -854,66 +1078,81 @@
         input.value = '';
         localStorage.setItem('ws_drive_folder', folder.id);
         await loadDriveFolders(folder.id);
-        alert(`已建立並選擇資料夾：「${folder.name}」`);
-      } else {
-        alert('建立資料夾失敗');
       }
     }
 
-    async function toggleCamera() {
+    // 相機彈窗控制
+    async function openCameraModal() {
+      const modal = document.getElementById('cameraModal');
       const video = document.getElementById('videoPreview');
+      const previewImg = document.getElementById('modalPhotoPreview');
       const snapBtn = document.getElementById('snapBtn');
-      if (mediaStream) {
-        mediaStream.getTracks().forEach(tr => tr.stop());
-        mediaStream = null;
-        video.classList.add('hidden');
-        snapBtn.disabled = true;
-        return;
-      }
+      const retakeBtn = document.getElementById('retakePhotoBtn');
+      const saveBtn = document.getElementById('confirmSavePhotoBtn');
+
+      pendingPhotoBlob = null;
+      previewImg.classList.add('hidden');
+      previewImg.removeAttribute('src');
+      video.classList.remove('hidden');
+      snapBtn.classList.remove('hidden');
+      retakeBtn.classList.add('hidden');
+      saveBtn.classList.add('hidden');
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
       try {
         mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
         video.srcObject = mediaStream;
-        video.classList.remove('hidden');
-        snapBtn.disabled = false;
       } catch (err) {
-        alert('無法開啟相機，請確認瀏覽器已允許相機權限：' + err.message);
+        alert(err.message);
       }
     }
 
-    function openPhotoModal(blob) {
-      pendingPhotoBlob = blob;
-      const modal = document.getElementById('photoModal');
-      const img = document.getElementById('modalPhotoPreview');
-      const timeLabel = document.getElementById('modalPhotoTime');
-      img.src = URL.createObjectURL(blob);
-      const now = new Date();
-      timeLabel.textContent = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} ${formatTimeHM(now)}`;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+    function stopCameraStream() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(tr => tr.stop());
+        mediaStream = null;
+      }
+      const video = document.getElementById('videoPreview');
+      video.srcObject = null;
     }
 
-    function closePhotoModal() {
-      const modal = document.getElementById('photoModal');
-      const img = document.getElementById('modalPhotoPreview');
-      if (img.src && img.src.startsWith('blob:')) {
-        URL.revokeObjectURL(img.src);
+    function closeCameraModal() {
+      stopCameraStream();
+      const previewImg = document.getElementById('modalPhotoPreview');
+      if (previewImg.src && previewImg.src.startsWith('blob:')) {
+        URL.revokeObjectURL(previewImg.src);
       }
-      img.removeAttribute('src');
+      previewImg.removeAttribute('src');
       pendingPhotoBlob = null;
+      const modal = document.getElementById('cameraModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
 
-    function takePhoto() {
+    function snapInModal() {
       const video = document.getElementById('videoPreview');
       const canvas = document.getElementById('snapCanvas');
+      const previewImg = document.getElementById('modalPhotoPreview');
+      const snapBtn = document.getElementById('snapBtn');
+      const retakeBtn = document.getElementById('retakePhotoBtn');
+      const saveBtn = document.getElementById('confirmSavePhotoBtn');
+
       canvas.width = video.videoWidth || 640;
       canvas.height = video.videoHeight || 480;
       canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
 
       canvas.toBlob((blob) => {
         if (!blob) return;
-        openPhotoModal(blob);
+        pendingPhotoBlob = blob;
+        stopCameraStream();
+        video.classList.add('hidden');
+        previewImg.src = URL.createObjectURL(blob);
+        previewImg.classList.remove('hidden');
+        snapBtn.classList.add('hidden');
+        retakeBtn.classList.remove('hidden');
+        saveBtn.classList.remove('hidden');
       }, 'image/jpeg', 0.85);
     }
 
@@ -921,10 +1160,7 @@
       if (!ensureAuth()) return;
       const photos = await dbGetAll('photos');
       const p = photos.find(x => x.id === id);
-      if (!p || !p.blob) {
-        alert('本機照片已清理，無法上傳。');
-        return;
-      }
+      if (!p || !p.blob) return;
 
       const folderId = document.getElementById('driveFolderSelect').value;
       const metadata = { name: `WorkSync_${p.createdAt}.jpg`, mimeType: 'image/jpeg' };
@@ -947,8 +1183,6 @@
         p.cloudStatus = 'exists';
         await dbPut('photos', p);
         await renderPhotos();
-      } else {
-        alert('上傳失敗，請確認已啟用 Google Drive API。');
       }
     }
 
@@ -977,15 +1211,13 @@
       const filtered = list.filter(c =>
         !kw || (c.name || '').toLowerCase().includes(kw) || (c.phone || '').toLowerCase().includes(kw) || (c.email || '').toLowerCase().includes(kw)
       );
-      const el = document.getElementById('contactList');
-      el.innerHTML = filtered.map(c => renderContactRowHtml(c, false)).join('');
+      document.getElementById('contactList').innerHTML = filtered.map(c => renderContactRowHtml(c, false)).join('');
       if (cloudContactsCache.length > 0) renderCloudContacts();
     }
 
     async function renderEvents() {
       const list = await dbGetAll('events');
-      const el = document.getElementById('eventList');
-      el.innerHTML = list.map(ev => {
+      document.getElementById('eventList').innerHTML = list.map(ev => {
         const dtObj = ev.dt ? new Date(ev.dt) : null;
         const displayDt = dtObj && !isNaN(dtObj.getTime())
           ? `${dtObj.getFullYear()}-${String(dtObj.getMonth() + 1).padStart(2, '0')}-${String(dtObj.getDate()).padStart(2, '0')} ${formatTimeHM(dtObj)}`
@@ -1006,19 +1238,14 @@
 
     function setPhotoLayout(mode) {
       photoLayoutMode = mode;
-      const gridBtn = document.getElementById('layoutGridBtn');
-      const singleBtn = document.getElementById('layoutSingleBtn');
-      gridBtn.className = mode === 'grid' ? 'px-2.5 py-1 rounded bg-blue-600 text-white font-medium' : 'px-2.5 py-1 rounded text-slate-400';
-      singleBtn.className = mode === 'single' ? 'px-2.5 py-1 rounded bg-blue-600 text-white font-medium' : 'px-2.5 py-1 rounded text-slate-400';
+      document.getElementById('layoutGridBtn').className = mode === 'grid' ? 'px-2.5 py-1 rounded bg-blue-600 text-white font-medium' : 'px-2.5 py-1 rounded text-slate-400';
+      document.getElementById('layoutSingleBtn').className = mode === 'single' ? 'px-2.5 py-1 rounded bg-blue-600 text-white font-medium' : 'px-2.5 py-1 rounded text-slate-400';
       renderPhotos();
     }
 
     function formatDateGroupKey(ts) {
       const d = new Date(ts || Date.now());
-      const now = new Date();
-      const isToday = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
-      const formatted = `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
-      return isToday ? `今天 (${formatted})` : formatted;
+      return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
     }
 
     function toggleDateCollapse(dateKey) {
@@ -1037,7 +1264,7 @@
       const photos = (await dbGetAll('photos')).slice().reverse();
       const el = document.getElementById('photoList');
       if (photos.length === 0) {
-        el.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">尚無隔離照片</div>';
+        el.innerHTML = `<div class="text-xs text-slate-500 text-center py-6">${t('noPhotos')}</div>`;
         return;
       }
 
@@ -1060,7 +1287,7 @@
           if (p.blob instanceof Blob) {
             const url = URL.createObjectURL(p.blob);
             activeObjectUrls.push(url);
-            thumbHtml = `<img src="${url}" alt="隔離照片" class="w-full ${imgHeightClass} object-cover rounded-lg bg-slate-800" />`;
+            thumbHtml = `<img src="${url}" alt="Photo" class="w-full ${imgHeightClass} object-cover rounded-lg bg-slate-800" />`;
           } else {
             thumbHtml = `<div class="w-full ${imgHeightClass} bg-slate-800 rounded-lg flex items-center justify-center text-[10px] text-slate-400 p-1 text-center">${t('localPurged')}</div>`;
           }
@@ -1069,6 +1296,7 @@
             ? `<span class="absolute bottom-1.5 right-1.5 w-5 h-5 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center shadow">✓</span>`
             : '';
 
+          const countdownText = getPhotoCountdownText(p);
           const cloudDot = p.cloudStatus === 'exists' ? '🟢' : p.cloudStatus === 'trashed' ? '🟡' : p.cloudStatus === 'deleted' ? '🔴' : '';
 
           return `
@@ -1077,8 +1305,9 @@
                 ${thumbHtml}
                 ${checkBadge}
               </div>
+              <div class="text-[10px] text-amber-300/90 truncate px-0.5">⏱ ${countdownText}</div>
               <div class="flex items-center justify-between gap-1">
-                ${p.blob ? `<button type="button" onclick="uploadPhoto(${p.id})" class="flex-1 bg-blue-600 text-white text-[11px] py-1 rounded">${t('upload')}</button>` : `<span class="text-[10px] text-slate-500 flex-1 text-center">已清理</span>`}
+                ${p.blob ? `<button type="button" onclick="uploadPhoto(${p.id})" class="flex-1 bg-blue-600 text-white text-[11px] py-1 rounded">${t('upload')}</button>` : `<span class="text-[10px] text-slate-500 flex-1 text-center">${t('purgedShort')}</span>`}
                 ${p.driveFileId ? `<button type="button" onclick="checkCloudPhoto(${p.id})" class="bg-slate-800 text-[11px] px-1.5 py-1 rounded">${cloudDot || '☁️'}</button>` : ''}
               </div>
             </div>
@@ -1089,7 +1318,7 @@
           <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-2.5 space-y-2">
             <button type="button" onclick="toggleDateCollapse(decodeURIComponent('${encodedKey}'))" class="w-full flex items-center justify-between text-left py-0.5">
               <span class="text-sm font-semibold text-slate-200">${dateKey} <span class="text-xs text-slate-400 font-normal">(${items.length})</span></span>
-              <span class="text-xs text-slate-400">${isCollapsed ? '▼ 展開' : '▲ 摺疊'}</span>
+              <span class="text-xs text-slate-400">${isCollapsed ? '▼' : '▲'}</span>
             </button>
             <div class="${isCollapsed ? 'hidden' : 'grid ' + layoutGridClass}">${gridHtml}</div>
           </div>
@@ -1123,11 +1352,14 @@
       localStorage.setItem('ws_drive_folder', e.target.value);
     });
 
-    document.getElementById('retakePhotoBtn').addEventListener('click', closePhotoModal);
+    document.getElementById('openCamModalBtn').addEventListener('click', openCameraModal);
+    document.getElementById('closeCamModalBtn').addEventListener('click', closeCameraModal);
+    document.getElementById('snapBtn').addEventListener('click', snapInModal);
+    document.getElementById('retakePhotoBtn').addEventListener('click', openCameraModal);
     document.getElementById('confirmSavePhotoBtn').addEventListener('click', async () => {
       if (!pendingPhotoBlob) return;
       const blobToSave = pendingPhotoBlob;
-      closePhotoModal();
+      closeCameraModal();
       await dbPut('photos', {
         blob: blobToSave,
         createdAt: Date.now(),
@@ -1177,16 +1409,22 @@
     addEventBtn.addEventListener('click', async () => {
       if (isAddingEvent) return;
       const titleInput = document.getElementById('eTitle');
-      const dtInput = document.getElementById('eDateTime');
+      const dateInput = document.getElementById('eDate');
+      const timeInput = document.getElementById('eTime');
       const title = titleInput.value.trim();
       if (!title) return;
+
+      const combinedDt = dateInput.value
+        ? `${dateInput.value}T${timeInput.value || '09:00'}`
+        : '';
 
       isAddingEvent = true;
       addEventBtn.disabled = true;
       try {
-        await dbPut('events', { title, dt: dtInput.value, pushed: false });
+        await dbPut('events', { title, dt: combinedDt, pushed: false });
         titleInput.value = '';
-        dtInput.value = '';
+        dateInput.value = '';
+        timeInput.value = '';
         await renderEvents();
         renderCalendarView();
       } finally {
@@ -1194,9 +1432,6 @@
         addEventBtn.disabled = false;
       }
     });
-
-    document.getElementById('toggleCamBtn').addEventListener('click', toggleCamera);
-    document.getElementById('snapBtn').addEventListener('click', takePhoto);
 
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1217,6 +1452,11 @@
       await runAutoDeleteExpiredPhotos();
       applyLang();
       renderCalendarView();
+      setInterval(() => {
+        if (db && !document.getElementById('tab-camera').classList.contains('hidden')) {
+          renderPhotos();
+        }
+      }, 60000);
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
